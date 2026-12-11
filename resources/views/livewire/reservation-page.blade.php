@@ -18,9 +18,9 @@
                 @endif
             </div>
         @else
-            <form wire:submit="book" class="space-y-8 lg:col-span-8" novalidate>
+            <form wire:submit="book" class="min-w-0 space-y-8 lg:col-span-8" novalidate>
                 {{-- Step 1: group and moment --}}
-                <fieldset class="card p-6 sm:p-8">
+                <fieldset class="card min-w-0 p-6 sm:p-8">
                     <legend class="sr-only">{{ __('When and with how many') }}</legend>
                     <h2 class="flex items-center gap-3 text-2xl font-bold">
                         <span class="grid size-9 place-items-center rounded-full bg-accent font-sans text-base text-white" aria-hidden="true">1</span>
@@ -87,7 +87,7 @@
                 </fieldset>
 
                 {{-- Step 2: details --}}
-                <fieldset @class(['card p-6 transition sm:p-8', 'opacity-60' => ! $time])>
+                <fieldset @class(['card min-w-0 p-6 transition sm:p-8', 'opacity-60' => ! $time])>
                     <legend class="sr-only">{{ __('Your details') }}</legend>
                     <h2 class="flex items-center gap-3 text-2xl font-bold">
                         <span class="grid size-9 place-items-center rounded-full bg-accent font-sans text-base text-white" aria-hidden="true">2</span>
