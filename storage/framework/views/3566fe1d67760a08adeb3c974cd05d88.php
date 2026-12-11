@@ -58,7 +58,7 @@
                                     <div class="flex items-baseline gap-3">
                                         <h3 class="font-display text-lg font-bold leading-snug">
                                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($item->code): ?>
-                                                <span class="mr-1 text-sm font-semibold text-gold-dark"><?php echo e($item->code); ?></span>
+                                                <span class="mr-1 font-sans text-sm font-bold text-gold-dark"><?php echo e($item->code); ?></span>
                                             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                             <?php echo e($item->name); ?>
 

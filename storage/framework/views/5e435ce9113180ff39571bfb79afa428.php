@@ -18,9 +18,9 @@
                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
             </div>
         <?php else: ?>
-            <form wire:submit="book" class="space-y-8 lg:col-span-8" novalidate>
+            <form wire:submit="book" class="min-w-0 space-y-8 lg:col-span-8" novalidate>
                 
-                <fieldset class="card p-6 sm:p-8">
+                <fieldset class="card min-w-0 p-6 sm:p-8">
                     <legend class="sr-only"><?php echo e(__('When and with how many')); ?></legend>
                     <h2 class="flex items-center gap-3 text-2xl font-bold">
                         <span class="grid size-9 place-items-center rounded-full bg-accent font-sans text-base text-white" aria-hidden="true">1</span>
@@ -50,7 +50,7 @@
                                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = array_slice($this->dates, 0, 21); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $option): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                                     <?php $day = \Illuminate\Support\Carbon::parse($option); ?>
                                     <label <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop['key'] = 'date-'.e($option).''; ?>wire:key="date-<?php echo e($option); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses([
-                                        'flex w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-3 text-center transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
+                                        'relative flex w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-3 text-center transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
                                         'border-accent bg-accent text-white shadow-md shadow-accent/25' => $date === $option,
                                         'border-line bg-white hover:border-ink' => $date !== $option,
                                     ]); ?>">
@@ -70,7 +70,7 @@
                             <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-labelledby="time-label" wire:loading.class="opacity-50" wire:target="date,partySize">
                                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $this->times; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $option): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                                     <label <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop['key'] = 'time-'.e($date).'-'.e($option['time']).''; ?>wire:key="time-<?php echo e($date); ?>-<?php echo e($option['time']); ?>" class="<?php echo \Illuminate\Support\Arr::toCssClasses([
-                                        'flex min-h-12 items-center justify-center rounded-xl border text-sm font-semibold tabular-nums transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
+                                        'relative flex min-h-12 items-center justify-center rounded-xl border text-sm font-semibold tabular-nums transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
                                         'cursor-pointer border-accent bg-accent text-white' => $time === $option['time'],
                                         'cursor-pointer border-line bg-white hover:border-ink' => $option['is_available'] && $time !== $option['time'],
                                         'cursor-not-allowed border-dashed border-line bg-muted/50 text-subtle line-through' => ! $option['is_available'],
@@ -97,7 +97,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
                 </fieldset>
 
                 
-                <fieldset class="<?php echo \Illuminate\Support\Arr::toCssClasses(['card p-6 transition sm:p-8', 'opacity-60' => ! $time]); ?>">
+                <fieldset class="<?php echo \Illuminate\Support\Arr::toCssClasses(['card min-w-0 p-6 transition sm:p-8', 'opacity-60' => ! $time]); ?>">
                     <legend class="sr-only"><?php echo e(__('Your details')); ?></legend>
                     <h2 class="flex items-center gap-3 text-2xl font-bold">
                         <span class="grid size-9 place-items-center rounded-full bg-accent font-sans text-base text-white" aria-hidden="true">2</span>
