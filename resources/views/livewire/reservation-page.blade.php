@@ -48,7 +48,7 @@
                                 @foreach (array_slice($this->dates, 0, 21) as $option)
                                     @php $day = \Illuminate\Support\Carbon::parse($option); @endphp
                                     <label wire:key="date-{{ $option }}" @class([
-                                        'flex w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-3 text-center transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
+                                        'relative flex w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl border px-2 py-3 text-center transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
                                         'border-accent bg-accent text-white shadow-md shadow-accent/25' => $date === $option,
                                         'border-line bg-white hover:border-ink' => $date !== $option,
                                     ])>
@@ -68,7 +68,7 @@
                             <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-labelledby="time-label" wire:loading.class="opacity-50" wire:target="date,partySize">
                                 @foreach ($this->times as $option)
                                     <label wire:key="time-{{ $date }}-{{ $option['time'] }}" @class([
-                                        'flex min-h-12 items-center justify-center rounded-xl border text-sm font-semibold tabular-nums transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
+                                        'relative flex min-h-12 items-center justify-center rounded-xl border text-sm font-semibold tabular-nums transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink',
                                         'cursor-pointer border-accent bg-accent text-white' => $time === $option['time'],
                                         'cursor-pointer border-line bg-white hover:border-ink' => $option['is_available'] && $time !== $option['time'],
                                         'cursor-not-allowed border-dashed border-line bg-muted/50 text-subtle line-through' => ! $option['is_available'],
