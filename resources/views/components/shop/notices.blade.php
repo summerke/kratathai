@@ -45,7 +45,7 @@
                 @endif
             </p>
             @if ($announcement->is_dismissible)
-                <button type="button" x-on:click="open = false; localStorage.setItem(@js($announcement->dismissKey()), '1')" class="-mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full opacity-80 transition hover:opacity-100" aria-label="{{ __('Close notice') }}">
+                <button type="button" x-on:click="open = false; localStorage.setItem(@js($announcement->dismissKey()), '1')" class="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full opacity-80 transition hover:opacity-100" aria-label="{{ __('Close notice') }}">
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                 </button>
             @endif

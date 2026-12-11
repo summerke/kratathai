@@ -29,7 +29,7 @@
     </section>
 
     <div id="menu" class="container-shop grid scroll-mt-20 gap-10 py-10 lg:grid-cols-12">
-        <div class="lg:col-span-8">
+        <div class="min-w-0 lg:col-span-8">
             <div class="relative mb-6">
                 <label for="menu-search" class="sr-only">{{ __('Search the menu') }}</label>
                 <svg class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-subtle" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>

@@ -159,7 +159,7 @@
             <x-shop.section-heading :eyebrow="__('Welcome')" :title="__('Visit us')" id="visit-heading" />
             @if ($address = $settings->get('address'))
                 <p class="mt-5 whitespace-pre-line text-lg">{{ $address }}</p>
-                <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($settings->shopName().' '.str_replace("\n", ' ', $address)) }}" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline">
+                <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($settings->shopName().' '.str_replace("\n", ' ', $address)) }}" target="_blank" rel="noopener" class="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline">
                     {{ __('Plan your route') }}
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                     <span class="sr-only">({{ __('opens in a new tab') }})</span>

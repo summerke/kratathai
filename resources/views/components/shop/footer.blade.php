@@ -14,15 +14,15 @@
 
         <div>
             <h2 class="font-display text-lg font-bold text-gold">{{ __('Contact') }}</h2>
-            <ul class="mt-3 space-y-2 text-sm text-subtle" role="list">
+            <ul class="mt-2 text-sm text-subtle" role="list">
                 @if ($address = $settings->get('address'))
-                    <li class="whitespace-pre-line">{{ $address }}</li>
+                    <li class="whitespace-pre-line py-1.5">{{ $address }}</li>
                 @endif
                 @if ($phone = $settings->get('contact_phone'))
-                    <li><a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="hover:underline">{{ $phone }}</a></li>
+                    <li><a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="inline-flex min-h-11 items-center hover:underline">{{ $phone }}</a></li>
                 @endif
                 @if ($email = $settings->get('contact_email'))
-                    <li><a href="mailto:{{ $email }}" class="hover:underline">{{ $email }}</a></li>
+                    <li><a href="mailto:{{ $email }}" class="inline-flex min-h-11 items-center hover:underline">{{ $email }}</a></li>
                 @endif
             </ul>
         </div>
@@ -43,11 +43,11 @@
 
         <nav aria-label="{{ __('Footer navigation') }}">
             <h2 class="font-display text-lg font-bold text-gold">{{ __('Explore') }}</h2>
-            <ul class="mt-3 space-y-2 text-sm text-subtle" role="list">
-                <li><a href="{{ route('menu-card') }}" wire:navigate class="hover:underline">{{ __('Menu card') }}</a></li>
-                <li><a href="{{ route('menu') }}" wire:navigate class="hover:underline">{{ __('Order & pickup') }}</a></li>
-                <li><a href="{{ route('reservations.create') }}" wire:navigate class="hover:underline">{{ __('Reserve a table') }}</a></li>
-                <li><a href="{{ route('catering') }}" wire:navigate class="hover:underline">{{ __('Catering & parties') }}</a></li>
+            <ul class="mt-2 text-sm text-subtle" role="list">
+                <li><a href="{{ route('menu-card') }}" wire:navigate class="inline-flex min-h-11 items-center hover:underline">{{ __('Menu card') }}</a></li>
+                <li><a href="{{ route('menu') }}" wire:navigate class="inline-flex min-h-11 items-center hover:underline">{{ __('Order & pickup') }}</a></li>
+                <li><a href="{{ route('reservations.create') }}" wire:navigate class="inline-flex min-h-11 items-center hover:underline">{{ __('Reserve a table') }}</a></li>
+                <li><a href="{{ route('catering') }}" wire:navigate class="inline-flex min-h-11 items-center hover:underline">{{ __('Catering & parties') }}</a></li>
             </ul>
         </nav>
     </div>
