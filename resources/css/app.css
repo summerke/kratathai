@@ -44,6 +44,8 @@
 
     h1, h2, h3, h4 {
         @apply font-display text-balance;
+        /* Playfair defaults to old-style figures, which make menu numbers like "V2" and "(4 stuks)" dip. */
+        font-variant-numeric: lining-nums;
     }
 
     :focus-visible {

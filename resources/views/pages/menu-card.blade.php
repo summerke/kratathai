@@ -47,7 +47,7 @@
                                     <div class="flex items-baseline gap-3">
                                         <h3 class="font-display text-lg font-bold leading-snug">
                                             @if ($item->code)
-                                                <span class="mr-1 text-sm font-semibold text-gold-dark">{{ $item->code }}</span>
+                                                <span class="mr-1 font-sans text-sm font-bold text-gold-dark">{{ $item->code }}</span>
                                             @endif
                                             {{ $item->name }}
                                         </h3>
