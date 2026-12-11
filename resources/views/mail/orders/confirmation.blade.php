@@ -1,0 +1,24 @@
+<x-mail::message>
+# {{ __('Thank you for your order!') }}
+
+{{ __('Hi :name, we have received your payment for order :number.', ['name' => \App\Support\MailText::plain($order->customer_name), 'number' => $order->number]) }}
+
+@if ($order->isDelivery())
+**{{ __('We deliver at') }}:** {{ $order->slotLabel() }}<br>
+**{{ __('Delivery address') }}:** {{ \App\Support\MailText::plain($order->deliveryAddress()) }}
+@else
+**{{ __('Pick up at') }}:** {{ $order->slotLabel() }}<br>
+@if ($address = app(\App\Services\ShopSettings::class)->get('address'))
+**{{ __('Address') }}:** {{ $address }}
+@endif
+@endif
+
+@include('mail.orders._items')
+
+<x-mail::button :url="route('orders.show', $order)">
+{{ __('Follow your order') }}
+</x-mail::button>
+
+{{ __('Enjoy your meal!') }}<br>
+{{ app(\App\Services\ShopSettings::class)->shopName() }}
+</x-mail::message>

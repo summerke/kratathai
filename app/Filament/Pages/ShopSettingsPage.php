@@ -1,0 +1,223 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Services\ShopSettings;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use UnitEnum;
+
+/**
+ * @property-read Schema $form
+ */
+class ShopSettingsPage extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static ?int $navigationSort = 90;
+
+    protected static ?string $slug = 'settings';
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    public ?array $data = [];
+
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Restaurant');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Settings');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Settings');
+    }
+
+    public function mount(ShopSettings $settings): void
+    {
+        $this->form->fill($settings->all());
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->components([
+                Section::make(__('Holiday mode'))
+                    ->description(__('Shows a notice on every page and closes the kitchen until the date you choose.'))
+                    ->icon(Heroicon::OutlinedSun)
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('holiday_mode_enabled')
+                            ->label(__('Holiday mode on'))
+                            ->live()
+                            ->columnSpanFull(),
+                        DatePicker::make('holiday_until')
+                            ->label(__('Until and including'))
+                            ->helperText(__('Switches off automatically after this date. Leave empty to switch off by hand.'))
+                            ->visible(fn (Get $get): bool => (bool) $get('holiday_mode_enabled')),
+                        Toggle::make('holiday_accepts_orders')
+                            ->label(__('Accept orders for after the holiday'))
+                            ->inline(false)
+                            ->visible(fn (Get $get): bool => (bool) $get('holiday_mode_enabled')),
+                        Textarea::make('holiday_message')
+                            ->label(__('Message'))
+                            ->placeholder(__('e.g. We are closed until 14 August.'))
+                            ->rows(2)
+                            ->columnSpanFull()
+                            ->visible(fn (Get $get): bool => (bool) $get('holiday_mode_enabled')),
+                    ]),
+                Section::make(__('Opening hours'))
+                    ->description(__('Shown on the website. Time slots follow these hours, unless you set separate kitchen hours. Single dates: Exception days.'))
+                    ->icon(Heroicon::OutlinedClock)
+                    ->collapsible()
+                    ->schema([
+                        Toggle::make('show_opening_hours')->label(__('Show opening hours on the website')),
+                        self::weekSchedule('opening_hours'),
+                    ]),
+                Section::make(__('Kitchen hours'))
+                    ->description(__('Optional: other hours for ordering than the opening hours of the restaurant.'))
+                    ->icon(Heroicon::OutlinedFire)
+                    ->collapsible()
+                    ->collapsed()
+                    ->schema([
+                        Toggle::make('kitchen_hours_enabled')->label(__('Use separate kitchen hours'))->live(),
+                        self::weekSchedule('kitchen_hours')->visible(fn (Get $get): bool => (bool) $get('kitchen_hours_enabled')),
+                    ]),
+                Section::make(__('Time slots and capacity'))
+                    ->icon(Heroicon::OutlinedQueueList)
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('pickup_slot_minutes')->label(__('Pickup slot length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
+                        TextInput::make('pickup_slot_capacity')->label(__('Maximum per pickup slot'))->numeric()->integer()->minValue(0)->required(),
+                        TextInput::make('delivery_slot_minutes')->label(__('Delivery moment length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(180)->required(),
+                        TextInput::make('delivery_slot_capacity')->label(__('Maximum per delivery moment'))->helperText(__('Per ride of the driver.'))->numeric()->integer()->minValue(0)->required(),
+                        TextInput::make('preparation_minutes')->label(__('Order pickup at least'))->helperText(__('Minutes before the slot starts. After that the slot can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
+                        TextInput::make('delivery_preparation_minutes')->label(__('Order delivery at least'))->helperText(__('Minutes before the delivery moment. After that it can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
+                        TextInput::make('last_slot_before_closing_minutes')->label(__('No slots before closing'))->helperText(__('e.g. 15: no slot in the last quarter.'))->suffix(__('min'))->numeric()->integer()->minValue(0)->required(),
+                        TextInput::make('order_days_ahead')->label(__('Order ahead'))->helperText(__('0 = today only, 2 = today and the next two days.'))->suffix(__('days'))->numeric()->integer()->minValue(0)->maxValue(14)->required(),
+                        TextInput::make('payment_hold_minutes')->label(__('Hold a place while paying'))->helperText(__('An unpaid order gives its place back after this time.'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
+                        Toggle::make('capacity_in_points')
+                            ->label(__('Count capacity in kitchen points'))
+                            ->helperText(__('Off: every order counts as 1. On: an order counts the kitchen points of its dishes, so a large order takes more room.'))
+                            ->columnSpanFull(),
+                    ]),
+                Section::make(__('Pickup and delivery'))
+                    ->icon(Heroicon::OutlinedTruck)
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('pickup_enabled')->label(__('Pickup')),
+                        Toggle::make('delivery_enabled')->label(__('Delivery'))->helperText(__('Areas, minimum order and costs: Delivery zones.')),
+                    ]),
+                Section::make(__('Table reservations'))
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('reservations_enabled')
+                            ->label(__('Guests can reserve a table online'))
+                            ->helperText(__('Reservations follow the opening hours and holiday mode.'))
+                            ->columnSpanFull(),
+                        TextInput::make('reservation_slot_minutes')->label(__('Arrival times every'))->suffix(__('min'))->numeric()->integer()->minValue(15)->maxValue(120)->required(),
+                        TextInput::make('reservation_guests_per_slot')->label(__('Maximum guests per arrival time'))->helperText(__('All reservations at that time together.'))->numeric()->integer()->minValue(0)->required(),
+                        TextInput::make('reservation_max_party_size')->label(__('Largest group online'))->helperText(__('Larger groups are asked to call.'))->suffix(__('persons'))->numeric()->integer()->minValue(1)->maxValue(100)->required(),
+                        TextInput::make('reservation_last_before_closing_minutes')->label(__('Last arrival before closing'))->suffix(__('min'))->numeric()->integer()->minValue(0)->maxValue(600)->required(),
+                        TextInput::make('reservation_min_notice_minutes')->label(__('Reserve at least'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(2880)->required(),
+                        TextInput::make('reservation_days_ahead')->label(__('Reserve ahead'))->suffix(__('days'))->numeric()->integer()->minValue(0)->maxValue(365)->required(),
+                    ]),
+                Section::make(__('Payment'))
+                    ->icon(Heroicon::OutlinedBanknotes)
+                    ->schema([
+                        Toggle::make('tips_enabled')
+                            ->label(__('Guests can add a tip'))
+                            ->helperText(__('Off: no tip question at checkout. On: guests choose an amount; "No tip" is the default.')),
+                    ]),
+                Section::make(__('General'))
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('shop_name')->label(__('Restaurant name'))->required(),
+                        TextInput::make('shop_tagline')->label(__('Tagline')),
+                        Textarea::make('menu_card_intro')->label(__('Text above the menu card'))->helperText(__('e.g. that the prices apply to pickup only.'))->rows(2)->columnSpanFull(),
+                        Textarea::make('address')->label(__('Address'))->helperText(__('Shown for pickup and in the mails.'))->rows(2),
+                        TextInput::make('contact_email')->label(__('Contact email'))->email(),
+                        TextInput::make('contact_phone')->label(__('Contact phone'))->tel(),
+                        TextInput::make('order_notification_email')
+                            ->label(__('Send new orders to'))
+                            ->helperText(__('Defaults to the contact email.'))
+                            ->email(),
+                    ]),
+            ]);
+    }
+
+    private static function weekSchedule(string $name): Repeater
+    {
+        return Repeater::make($name)
+            ->hiddenLabel()
+            ->addable(false)
+            ->deletable(false)
+            ->reorderable(false)
+            ->columns(4)
+            ->itemLabel(fn (array $state): string => now()->startOfWeek()->addDays(((int) ($state['day'] ?? 1)) - 1)->translatedFormat('l'))
+            ->schema([
+                Hidden::make('day'),
+                Toggle::make('is_open')->label(__('Open'))->inline(false)->live(),
+                TimePicker::make('opens')->label(__('From'))->seconds(false)->visible(fn (Get $get): bool => (bool) $get('is_open'))->required(fn (Get $get): bool => (bool) $get('is_open')),
+                TimePicker::make('closes')->label(__('Until'))->seconds(false)->visible(fn (Get $get): bool => (bool) $get('is_open'))->required(fn (Get $get): bool => (bool) $get('is_open'))->after('opens'),
+            ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])
+                ->id('form')
+                ->livewireSubmitHandler('save')
+                ->footer([
+                    Actions::make([
+                        Action::make('save')->label(__('Save'))->submit('save'),
+                    ]),
+                ]),
+        ]);
+    }
+
+    public function save(ShopSettings $settings): void
+    {
+        $state = $this->form->getState();
+        foreach (['opening_hours', 'kitchen_hours'] as $schedule) {
+            if (! isset($state[$schedule])) {
+                continue;
+            }
+
+            $state[$schedule] = array_values(array_map(fn (array $day): array => [
+                'day' => (int) $day['day'],
+                'is_open' => (bool) $day['is_open'],
+                'opens' => isset($day['opens']) ? substr((string) $day['opens'], 0, 5) : null,
+                'closes' => isset($day['closes']) ? substr((string) $day['closes'], 0, 5) : null,
+            ], $state[$schedule]));
+        }
+
+        $settings->update($state);
+
+        Notification::make()->title(__('Settings saved'))->success()->send();
+    }
+}

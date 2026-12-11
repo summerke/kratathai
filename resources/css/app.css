@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+
+/*
+ * Design tokens in the Krata Thai house style: the red of the logo's flames (accent), the gold of its crown (gold),
+ * on warm rice-paper neutrals. ink = deep chili brown for text and dark blocks, basil = vegetarian and success.
+ * accent is a shade darker than the logo red (#e7272d) so white text on it keeps a 4.5:1 contrast.
+ */
+@theme {
+    --font-sans: 'Karla', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+    --font-script: 'Lobster', 'Playfair Display', cursive;
+
+    --color-ink: #2a1513;
+    --color-ink-soft: #4b2c28;
+    --color-subtle: #745a53;
+    --color-line: #ecdccb;
+    --color-cream: #fbf5ec;
+    --color-surface: #fffaf3;
+    --color-muted: #f5e9d8;
+    --color-accent: #d41f26;
+    --color-accent-dark: #a9161c;
+    --color-accent-soft: #fde1df;
+    --color-brand-red: #e7272d;
+    --color-gold: #b7ac39;
+    --color-gold-dark: #7a711c;
+    --color-gold-soft: #f3efc9;
+    --color-basil: #3f6b3a;
+    --color-success: #3f6b3a;
+    --color-danger: #b91c1c;
+
+    --radius-card: 1.25rem;
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+    html {
+        @apply bg-cream text-ink antialiased;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, h4 {
+        @apply font-display text-balance;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-ink;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@utility container-shop {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition duration-200 ease-out-soft disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-accent text-white shadow-sm shadow-accent/20 hover:bg-accent-dark active:scale-[0.98];
+}
+
+@utility btn-secondary {
+    @apply btn border border-line bg-white text-ink hover:border-ink;
+}
+
+@utility btn-ghost {
+    @apply btn px-3 text-ink hover:bg-muted;
+}
+
+@utility input {
+    @apply block min-h-11 w-full rounded-xl border border-line bg-white px-4 text-base text-ink placeholder:text-subtle/70 transition focus:border-ink focus:ring-0 focus:outline-none;
+}
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+}
+
+@utility field-error {
+    @apply mt-1.5 text-sm text-danger;
+}
+
+@utility card {
+    @apply rounded-(--radius-card) border border-line/70 bg-white shadow-[0_1px_2px_rgb(43_29_22/0.04),0_8px_24px_-12px_rgb(43_29_22/0.12)];
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@keyframes pop {
+    0% { transform: scale(0.6); }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+}
+
+@utility font-script {
+    font-family: var(--font-script);
+    font-weight: 400;
+}
+
+/* Thin gold rule with a diamond, the ornament between section titles. */
+@utility ornament {
+    @apply flex items-center gap-3 text-gold;
+    &::before, &::after {
+        content: '';
+        @apply h-px flex-1 bg-current opacity-60;
+    }
+}
+
+/* Repeating Thai-inspired lattice for dark blocks, drawn in CSS so it costs no request. */
+@utility pattern-lattice {
+    background-image:
+        radial-gradient(circle at 50% 50%, transparent 9px, rgb(183 172 57 / 0.16) 10px, transparent 11px),
+        linear-gradient(45deg, transparent 47%, rgb(183 172 57 / 0.10) 48%, rgb(183 172 57 / 0.10) 52%, transparent 53%),
+        linear-gradient(-45deg, transparent 47%, rgb(183 172 57 / 0.10) 48%, rgb(183 172 57 / 0.10) 52%, transparent 53%);
+    background-size: 44px 44px;
+}

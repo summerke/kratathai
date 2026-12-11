@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Enums;
+
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+/**
+ * Pending → Paid → InKitchen → ReadyForPickup / OutForDelivery → Completed; Cancelled from any step.
+ */
+enum OrderStatus: string implements HasColor, HasLabel
+{
+    case Pending = 'pending';
+    case Paid = 'paid';
+    case InKitchen = 'in_kitchen';
+    case ReadyForPickup = 'ready_for_pickup';
+    case OutForDelivery = 'out_for_delivery';
+    case Completed = 'completed';
+    case Cancelled = 'cancelled';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Pending => __('Awaiting payment'),
+            self::Paid => __('Paid'),
+            self::InKitchen => __('In the kitchen'),
+            self::ReadyForPickup => __('Ready for pickup'),
+            self::OutForDelivery => __('Out for delivery'),
+            self::Completed => __('Completed'),
+            self::Cancelled => __('Cancelled'),
+        };
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Pending => 'gray',
+            self::Paid => 'danger',
+            self::InKitchen => 'warning',
+            self::ReadyForPickup, self::OutForDelivery => 'info',
+            self::Completed => 'success',
+            self::Cancelled => 'gray',
+        };
+    }
+
+    /**
+     * The step after this one, or null at the end of the flow.
+     */
+    public function next(FulfilmentType $type): ?self
+    {
+        return match ($this) {
+            self::Paid => self::InKitchen,
+            self::InKitchen => $type === FulfilmentType::Pickup ? self::ReadyForPickup : self::OutForDelivery,
+            self::ReadyForPickup, self::OutForDelivery => self::Completed,
+            default => null,
+        };
+    }
+
+    /**
+     * Statuses the kitchen screen shows.
+     *
+     * @return list<self>
+     */
+    public static function open(): array
+    {
+        return [self::Paid, self::InKitchen, self::ReadyForPickup, self::OutForDelivery];
+    }
+}

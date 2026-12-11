@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "/Users/robinwelten/Library/Application Support/Herd/bin/php85",
+            "args": [
+                "/Users/robinwelten/Dev/Sites/Kratathai/artisan",
+                "boost:mcp"
+            ]
+        }
+    }
+}

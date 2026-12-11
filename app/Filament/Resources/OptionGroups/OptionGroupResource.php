@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Filament\Resources\OptionGroups;
+
+use App\Filament\Resources\OptionGroups\Pages\CreateOptionGroup;
+use App\Filament\Resources\OptionGroups\Pages\EditOptionGroup;
+use App\Filament\Resources\OptionGroups\Pages\ListOptionGroups;
+use App\Filament\Resources\OptionGroups\Schemas\OptionGroupForm;
+use App\Filament\Resources\OptionGroups\Tables\OptionGroupsTable;
+use App\Models\OptionGroup;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class OptionGroupResource extends Resource
+{
+    protected static ?string $model = OptionGroup::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
+
+    protected static ?int $navigationSort = 3;
+
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Menu');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('option group');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('option groups');
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return OptionGroupForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return OptionGroupsTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListOptionGroups::route('/'),
+            'create' => CreateOptionGroup::route('/create'),
+            'edit' => EditOptionGroup::route('/{record}/edit'),
+        ];
+    }
+}

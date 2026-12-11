@@ -1,0 +1,51 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Dish;
+use App\Models\MenuCardSection;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Reservation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_every_admin_page_renders_for_an_admin(): void
+    {
+        $dish = Dish::factory()->create(['name' => 'Margherita']);
+        $order = Order::factory()->paid()->create();
+        OrderItem::factory()->for($order)->create(['name' => 'Margherita', 'options' => [['group' => 'Size', 'name' => 'Large', 'price' => 300]]]);
+        $reservation = Reservation::factory()->create();
+        $section = MenuCardSection::create(['name' => 'Voorgerechten']);
+        $section->items()->create(['name' => 'Saté Kai', 'price' => 750]);
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        foreach ([
+            '/admin', '/admin/kitchen', '/admin/slots', '/admin/settings',
+            '/admin/orders', "/admin/orders/{$order->ulid}",
+            '/admin/dishes', '/admin/dishes/create', "/admin/dishes/{$dish->id}/edit",
+            '/admin/categories', '/admin/categories/create',
+            '/admin/option-groups', '/admin/option-groups/create',
+            '/admin/delivery-zones', '/admin/delivery-zones/create',
+            '/admin/opening-exceptions', '/admin/opening-exceptions/create',
+            '/admin/announcements',
+            '/admin/promotions', '/admin/promotions/create',
+            '/admin/reservations', '/admin/reservations/create', "/admin/reservations/{$reservation->ulid}/edit",
+            '/admin/menu-card-sections', '/admin/menu-card-sections/create', "/admin/menu-card-sections/{$section->id}/edit",
+        ] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_guests_and_non_admins_cannot_open_the_admin(): void
+    {
+        $this->get('/admin/kitchen')->assertRedirect('/admin/login');
+
+        $this->actingAs(User::factory()->create(['is_admin' => false]))->get('/admin/kitchen')->assertForbidden();
+    }
+}

@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\FulfilmentType;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Services\ShopSettings;
+use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+#[Fillable([
+    'number', 'user_id', 'status', 'payment_status', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
+    'customer_name', 'customer_email', 'customer_phone', 'street', 'house_number', 'postal_code', 'city',
+    'delivery_zone_id', 'notes', 'subtotal', 'delivery_cost', 'tip', 'total', 'vat_total', 'mollie_payment_id',
+    'paid_at', 'completed_at', 'internal_notes',
+])]
+class Order extends Model
+{
+    /** @use HasFactory<OrderFactory> */
+    use HasFactory, HasUlids;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'payment_status' => PaymentStatus::class,
+            'fulfilment_type' => FulfilmentType::class,
+            'slot_date' => 'date',
+            'capacity_weight' => 'integer',
+            'subtotal' => 'integer',
+            'delivery_cost' => 'integer',
+            'tip' => 'integer',
+            'total' => 'integer',
+            'vat_total' => 'integer',
+            'paid_at' => 'datetime',
+            'completed_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * The public ulid is used in customer-facing URLs so order ids cannot be guessed.
+     *
+     * @return list<string>
+     */
+    public function uniqueIds(): array
+    {
+        return ['ulid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<TimeSlot, $this>
+     */
+    public function timeSlot(): BelongsTo
+    {
+        return $this->belongsTo(TimeSlot::class);
+    }
+
+    /**
+     * @return BelongsTo<DeliveryZone, $this>
+     */
+    public function deliveryZone(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryZone::class);
+    }
+
+    /**
+     * Orders that take up room in their slot: paid, or awaiting a payment that started recently.
+     * A failed, expired or abandoned payment gives the room back.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeHoldingCapacity(Builder $query): void
+    {
+        $holdStartedAfter = now()->subMinutes(app(ShopSettings::class)->paymentHoldMinutes());
+
+        $query->where('status', '!=', OrderStatus::Cancelled)
+            ->where(fn (Builder $query) => $query
+                ->where('payment_status', PaymentStatus::Paid)
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('payment_status', PaymentStatus::Open)
+                    ->where('created_at', '>=', $holdStartedAfter)));
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === PaymentStatus::Paid;
+    }
+
+    public function isDelivery(): bool
+    {
+        return $this->fulfilment_type === FulfilmentType::Delivery;
+    }
+
+    public function slotStartsAt(): Carbon
+    {
+        return $this->slot_date->copy()->setTimeFromTimeString($this->slot_time);
+    }
+
+    /**
+     * e.g. "Friday 12 December, 18:30".
+     */
+    public function slotLabel(): string
+    {
+        return $this->slotStartsAt()->translatedFormat('l j F, H:i');
+    }
+
+    public function deliveryAddress(): string
+    {
+        return trim("{$this->street} {$this->house_number}, {$this->postal_code} {$this->city}", ' ,');
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (Order $order): void {
+            if ($order->number === null) {
+                $order->forceFill(['number' => now()->format('Y').str_pad((string) $order->id, 5, '0', STR_PAD_LEFT)])->saveQuietly();
+            }
+        });
+    }
+}
