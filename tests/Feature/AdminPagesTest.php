@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Announcement;
 use App\Models\Dish;
 use App\Models\MenuCardSection;
 use App\Models\Order;
@@ -22,6 +23,7 @@ class AdminPagesTest extends TestCase
         OrderItem::factory()->for($order)->create(['name' => 'Margherita', 'options' => [['group' => 'Size', 'name' => 'Large', 'price' => 300]]]);
         $reservation = Reservation::factory()->create();
         $section = MenuCardSection::create(['name' => 'Voorgerechten']);
+        $popup = Announcement::factory()->popup()->create();
         $section->items()->create(['name' => 'Saté Kai', 'price' => 750]);
         $this->actingAs(User::factory()->create(['is_admin' => true]));
 
@@ -33,7 +35,7 @@ class AdminPagesTest extends TestCase
             '/admin/option-groups', '/admin/option-groups/create',
             '/admin/delivery-zones', '/admin/delivery-zones/create',
             '/admin/opening-exceptions', '/admin/opening-exceptions/create',
-            '/admin/announcements',
+            '/admin/announcements', '/admin/announcements/create', "/admin/announcements/{$popup->id}/edit",
             '/admin/promotions', '/admin/promotions/create',
             '/admin/reservations', '/admin/reservations/create', "/admin/reservations/{$reservation->ulid}/edit",
             '/admin/menu-card-sections', '/admin/menu-card-sections/create', "/admin/menu-card-sections/{$section->id}/edit",

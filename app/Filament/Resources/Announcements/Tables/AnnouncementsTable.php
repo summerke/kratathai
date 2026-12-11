@@ -22,6 +22,9 @@ class AnnouncementsTable
                     ->searchable()
                     ->weight('medium')
                     ->description(fn ($record): ?string => $record->body),
+                TextColumn::make('display')
+                    ->label(__('Show as'))
+                    ->badge(),
                 TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge(),

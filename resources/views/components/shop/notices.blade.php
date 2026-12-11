@@ -1,6 +1,6 @@
 @php
     $settings = app(\App\Services\ShopSettings::class);
-    $announcements = \App\Models\Announcement::query()->visible()->orderBy('sort_order')->get();
+    $announcements = \App\Models\Announcement::query()->visible()->displayedAs(\App\Enums\AnnouncementDisplay::Banner)->orderBy('sort_order')->get();
     $styles = [
         'info' => 'bg-ink text-white',
         'success' => 'bg-accent-soft text-ink',

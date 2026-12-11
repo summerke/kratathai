@@ -26,5 +26,6 @@
 
     <x-shop.footer :settings="$settings" />
     <x-shop.toasts />
+    <x-shop.popup />
 </body>
 </html>
