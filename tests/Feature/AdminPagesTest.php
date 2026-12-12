@@ -38,6 +38,7 @@ class AdminPagesTest extends TestCase
             '/admin/announcements', '/admin/announcements/create', "/admin/announcements/{$popup->id}/edit",
             '/admin/promotions', '/admin/promotions/create',
             '/admin/reservations', '/admin/reservations/create', "/admin/reservations/{$reservation->ulid}/edit",
+            '/admin/users', '/admin/users/create', "/admin/users/".auth()->id()."/edit",
             '/admin/menu-card-sections', '/admin/menu-card-sections/create', "/admin/menu-card-sections/{$section->id}/edit",
         ] as $url) {
             $this->get($url)->assertOk();

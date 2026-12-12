@@ -89,6 +89,27 @@ class ReservationTest extends TestCase
         Mail::assertQueued(NewReservationReceived::class, fn (NewReservationReceived $mail): bool => $mail->hasTo('info@example.com'));
     }
 
+    public function test_one_ip_address_can_not_keep_reserving(): void
+    {
+        Mail::fake();
+        $reserve = fn (string $time) => Livewire::test(ReservationPage::class)
+            ->set('partySize', 2)
+            ->set('date', '2026-12-16')
+            ->set('time', $time)
+            ->set('name', 'Script')
+            ->set('email', 'iemand@example.com')
+            ->set('phone', '0612345678')
+            ->call('book');
+
+        $reserve('18:00')->assertHasNoErrors();
+        $reserve('18:30')->assertHasNoErrors();
+        $reserve('19:00')->assertHasNoErrors();
+        $reserve('19:30')->assertHasErrors('time');
+
+        $this->assertSame(3, Reservation::query()->count());
+        Mail::assertQueuedCount(6);
+    }
+
     public function test_a_full_time_is_refused(): void
     {
         Mail::fake();

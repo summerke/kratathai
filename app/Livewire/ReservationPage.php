@@ -8,6 +8,7 @@ use App\Services\ReservationPlanner;
 use App\Services\ShopSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -16,6 +17,12 @@ use Livewire\Component;
  */
 class ReservationPage extends Component
 {
+    /**
+     * Reservations one IP address can make per hour. A reservation needs no payment, so without a limit a script
+     * could take every seat of every evening and send confirmation mails to any address.
+     */
+    private const int RESERVATIONS_PER_IP = 3;
+
     public int $partySize = 2;
 
     public ?string $date = null;
@@ -97,6 +104,14 @@ class ReservationPage extends Component
             'notes' => __('notes'),
         ]);
 
+        $throttleKey = 'reservation|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::RESERVATIONS_PER_IP)) {
+            $this->addError('time', __('Too many reservations in a short time. Please call us to reserve.'));
+
+            return;
+        }
+
         try {
             $reservation = $booking->book([
                 'date' => (string) $this->date,
@@ -114,6 +129,8 @@ class ReservationPage extends Component
 
             return;
         }
+
+        RateLimiter::hit($throttleKey, 3600);
 
         $this->redirectRoute('reservations.show', $reservation, navigate: true);
     }
