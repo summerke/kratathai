@@ -4,16 +4,19 @@
     <style>
         .ks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
         .ks-sound { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: .75rem; background: #fff7ed; color: #9a3412; font-weight: 600; }
-        .ks-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); align-items: start; }
-        .ks-slot { border-radius: 1rem; background: rgb(var(--gray-100, 243 244 246)); padding: .75rem; }
+        .ks-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); align-items: stretch; }
+        .ks-slot { display: flex; flex-direction: column; border-radius: 1rem; background: rgb(var(--gray-100, 243 244 246)); padding: .75rem; }
         .dark .ks-slot { background: rgba(255,255,255,.04); }
         .ks-slot-title { font-size: 1.5rem; font-weight: 800; padding: .25rem .5rem .75rem; font-variant-numeric: tabular-nums; }
-        .ks-order { border-radius: .75rem; background: #fff; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); margin-bottom: .75rem; border-left: 6px solid #e5e7eb; }
+        .ks-order { display: flex; flex-direction: column; border-radius: .75rem; background: #fff; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); margin-bottom: .75rem; border-left: 6px solid #e5e7eb; }
         .dark .ks-order { background: rgb(24 24 27); }
         .ks-order[data-status="paid"] { border-left-color: #dc2626; animation: ks-pulse 2s ease-in-out 3; }
         .ks-order[data-status="in_kitchen"] { border-left-color: #f59e0b; }
         .ks-order[data-status="ready_for_pickup"], .ks-order[data-status="out_for_delivery"] { border-left-color: #3b82f6; }
         .ks-order[data-status="completed"] { opacity: .55; }
+        /* Rows of slots line up: the last order fills its column and every button sits at the bottom. */
+        .ks-order:last-child { flex: 1; margin-bottom: 0; }
+        .ks-action { margin-top: auto; }
         .ks-head { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
         .ks-number { font-size: 1.25rem; font-weight: 800; }
         .ks-guest { font-size: .95rem; opacity: .75; margin-top: .125rem; }
@@ -115,9 +118,11 @@
                                     <p class="ks-remark">{{ $order->notes }}</p>
                                 @endif
                                 @if ($next = $order->status->next($order->fulfilment_type))
-                                    <x-filament::button wire:click="advance({{ $order->id }})" size="xl" :color="$next === OrderStatus::Completed ? 'success' : 'primary'" icon="heroicon-m-arrow-right" icon-position="after" style="width:100%">
-                                        {{ $next->actionLabel($order->fulfilment_type) }}
-                                    </x-filament::button>
+                                    <div class="ks-action">
+                                        <x-filament::button wire:click="advance({{ $order->id }})" size="xl" :color="$next === OrderStatus::Completed ? 'success' : 'primary'" icon="heroicon-m-arrow-right" icon-position="after" style="width:100%">
+                                            {{ $next->actionLabel($order->fulfilment_type) }}
+                                        </x-filament::button>
+                                    </div>
                                 @endif
                             </article>
                         @endforeach
