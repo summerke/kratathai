@@ -35,7 +35,7 @@ class ViewOrder extends ViewRecord
                 ->label(fn (): string => __('Mark as ":status"', ['status' => $this->record->status->next($this->record->fulfilment_type)?->getLabel()]))
                 ->icon('heroicon-o-arrow-right-circle')
                 ->color('success')
-                ->visible(fn (): bool => $this->record->isPaid() && $this->record->status->next($this->record->fulfilment_type) !== null)
+                ->visible(fn (): bool => $this->record->isConfirmed() && $this->record->status->next($this->record->fulfilment_type) !== null)
                 ->action(fn (OrderFulfilment $fulfilment) => $this->run(fn () => $fulfilment->advance($this->record), __('Status updated'))),
             ActionGroup::make([
                 Action::make('notes')

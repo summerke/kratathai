@@ -1,7 +1,11 @@
 <x-mail::message>
 # {{ __('Thank you for your order!') }}
 
+@if ($order->isToBePaidOnHandover())
+{{ __('Hi :name, we have received order :number.', ['name' => \App\Support\MailText::plain($order->customer_name), 'number' => $order->number]) }}
+@else
 {{ __('Hi :name, we have received your payment for order :number.', ['name' => \App\Support\MailText::plain($order->customer_name), 'number' => $order->number]) }}
+@endif
 
 @if ($order->isDelivery())
 **{{ __('We deliver at') }}:** {{ $order->slotLabel() }}<br>
@@ -14,6 +18,8 @@
 @endif
 
 @include('mail.orders._items')
+
+**{{ __('Payment method') }}:** {{ $order->paymentMethodLabel() }}
 
 <x-mail::button :url="route('orders.show', $order)">
 {{ __('Follow your order') }}

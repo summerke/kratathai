@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\FulfilmentType;
+use App\Enums\PaymentMethod;
 use App\Models\Setting;
 use App\Support\OpeningHours;
 use Carbon\CarbonInterface;
@@ -24,6 +25,9 @@ class ShopSettings
         'address' => null,
         'order_notification_email' => null,
         'pickup_enabled' => true,
+        'pickup_cash_enabled' => false,
+        'pickup_card_enabled' => false,
+        'delivery_card_enabled' => false,
         'delivery_enabled' => true,
         'pickup_slot_minutes' => 15,
         'pickup_slot_capacity' => 4,
@@ -127,6 +131,26 @@ class ShopSettings
     public function enabledFulfilmentTypes(): array
     {
         return array_values(array_filter(FulfilmentType::cases(), fn (FulfilmentType $type): bool => $this->fulfilmentEnabled($type)));
+    }
+
+    /**
+     * Payment methods a guest can choose for this fulfilment type, online first. Cash is never offered for delivery.
+     *
+     * @return list<PaymentMethod>
+     */
+    public function paymentMethodsFor(FulfilmentType $type): array
+    {
+        $methods = [PaymentMethod::Online];
+
+        if ($type === FulfilmentType::Pickup && $this->get('pickup_cash_enabled')) {
+            $methods[] = PaymentMethod::Cash;
+        }
+
+        if ($this->get($type === FulfilmentType::Pickup ? 'pickup_card_enabled' : 'delivery_card_enabled')) {
+            $methods[] = PaymentMethod::Card;
+        }
+
+        return $methods;
     }
 
     public function slotMinutes(FulfilmentType $type): int

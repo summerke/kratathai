@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Exceptions\ShopException;
 use App\Models\Order;
 use App\Services\OrderFulfilment;
@@ -48,7 +47,7 @@ class KitchenScreen extends Page
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Order::query()->where('status', OrderStatus::Paid)->whereDate('slot_date', today())->count();
+        $count = Order::query()->confirmed()->where('status', OrderStatus::Paid)->whereDate('slot_date', today())->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -96,7 +95,7 @@ class KitchenScreen extends Page
         $latest = $this->latestPaidOrderId();
 
         if ($latest > $this->lastAnnouncedOrderId) {
-            $newCount = Order::query()->where('payment_status', PaymentStatus::Paid)->where('id', '>', $this->lastAnnouncedOrderId)->count();
+            $newCount = Order::query()->confirmed()->where('id', '>', $this->lastAnnouncedOrderId)->count();
             $this->lastAnnouncedOrderId = $latest;
             $this->dispatch('kitchen-new-order', count: $newCount);
         }
@@ -130,21 +129,21 @@ class KitchenScreen extends Page
             ->with('items')
             ->whereDate('slot_date', today())
             ->whereIn('status', $statuses)
-            ->where('payment_status', PaymentStatus::Paid)
+            ->confirmed()
             ->orderBy('slot_time')
             ->orderBy('fulfilment_type')
-            ->orderBy('paid_at')
+            ->orderBy('id')
             ->get()
             ->groupBy(fn (Order $order): string => $order->slot_time.' · '.$order->fulfilment_type->getLabel());
     }
 
     public function upcomingCount(): int
     {
-        return Order::query()->where('payment_status', PaymentStatus::Paid)->whereIn('status', OrderStatus::open())->whereDate('slot_date', '>', today())->count();
+        return Order::query()->confirmed()->whereIn('status', OrderStatus::open())->whereDate('slot_date', '>', today())->count();
     }
 
     private function latestPaidOrderId(): int
     {
-        return (int) Order::query()->where('payment_status', PaymentStatus::Paid)->max('id');
+        return (int) Order::query()->confirmed()->max('id');
     }
 }

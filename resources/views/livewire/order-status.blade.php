@@ -3,8 +3,8 @@
     use App\Enums\PaymentStatus;
     use App\Enums\OrderStatus;
     $isOpen = $order->payment_status === PaymentStatus::Open && $order->status === OrderStatus::Pending;
-    $isFailed = $order->payment_status->isFinalFailure() || ($order->status === OrderStatus::Cancelled && ! $order->isPaid());
-    $isActive = $order->isPaid() && in_array($order->status, OrderStatus::open(), true);
+    $isFailed = $order->payment_status->isFinalFailure() || ($order->status === OrderStatus::Cancelled && ! $order->isConfirmed());
+    $isActive = $order->isConfirmed() && in_array($order->status, OrderStatus::open(), true);
     $steps = $order->isDelivery()
         ? [OrderStatus::Paid, OrderStatus::InKitchen, OrderStatus::OutForDelivery, OrderStatus::Completed]
         : [OrderStatus::Paid, OrderStatus::InKitchen, OrderStatus::ReadyForPickup, OrderStatus::Completed];
@@ -15,7 +15,7 @@
         @if ($order->status === OrderStatus::Cancelled && $order->isPaid() === false && $order->payment_status === PaymentStatus::Refunded)
             <h1 class="text-4xl font-semibold">{{ __('Order cancelled') }}</h1>
             <p class="mt-3 text-subtle">{{ __('The amount has been refunded.') }}</p>
-        @elseif ($order->isPaid() && $order->status !== OrderStatus::Cancelled)
+        @elseif ($order->isConfirmed() && $order->status !== OrderStatus::Cancelled)
             <div class="mx-auto grid size-16 place-items-center rounded-full bg-green-50 text-success">
                 <svg class="size-8" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
             </div>
@@ -23,7 +23,10 @@
             <p class="mt-3 text-lg">
                 {{ $order->isDelivery() ? __('We deliver on :slot.', ['slot' => $order->slotLabel()]) : __('You can pick up your order on :slot.', ['slot' => $order->slotLabel()]) }}
             </p>
-            <p class="mt-1 text-subtle">{{ __('We have sent a confirmation to :email.', ['email' => $order->customer_email]) }}</p>
+            @if ($order->isToBePaidOnHandover())
+                <p class="mt-3 inline-flex rounded-full bg-gold-soft px-4 py-1.5 font-semibold text-gold-dark">{{ $order->paymentMethodLabel() }}: {{ Money::format($order->total) }}</p>
+            @endif
+            <p class="mt-3 text-subtle">{{ __('We have sent a confirmation to :email.', ['email' => $order->customer_email]) }}</p>
         @elseif ($isFailed)
             <div class="mx-auto grid size-16 place-items-center rounded-full bg-red-50 text-danger">
                 <svg class="size-8" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
@@ -40,7 +43,7 @@
         @endif
     </div>
 
-    @if ($order->isPaid() && $currentStep !== false)
+    @if ($order->isConfirmed() && $currentStep !== false)
         <ol class="mt-12 grid grid-cols-4 gap-2" aria-label="{{ __('Status') }}">
             @foreach ($steps as $index => $step)
                 <li class="text-center">
@@ -81,6 +84,7 @@
                     <div class="flex justify-between"><dt class="text-subtle">{{ __('Tip') }}</dt><dd class="tabular-nums">{{ Money::format($order->tip) }}</dd></div>
                 @endif
                 <div class="flex justify-between text-base font-semibold"><dt>{{ __('Total') }}</dt><dd class="tabular-nums">{{ Money::format($order->total) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-subtle">{{ __('Payment method') }}</dt><dd>{{ $order->paymentMethodLabel() }}</dd></div>
             </dl>
             <div class="mt-6 border-t border-line pt-4 text-sm">
                 <p class="font-medium">{{ $order->fulfilment_type->getLabel() }} · {{ $order->slotLabel() }}</p>
@@ -91,7 +95,7 @@
                 @endif
             </div>
         </section>
-        @if ($order->user_id === null && auth()->guest() && $order->isPaid())
+        @if ($order->user_id === null && auth()->guest() && $order->isConfirmed())
             <section class="card mt-6 flex flex-wrap items-center gap-4 bg-ink p-6 text-cream">
                 <div class="flex-1">
                     <h2 class="font-semibold">{{ __('Create an account') }}</h2>

@@ -56,6 +56,8 @@ class OrderFulfilment
         $order->update([
             'status' => $status,
             'completed_at' => $status === OrderStatus::Completed ? now() : $order->completed_at,
+            // Handed over means paid in cash or by card at the counter or the door.
+            ...($status === OrderStatus::Completed && $order->isToBePaidOnHandover() ? ['payment_status' => PaymentStatus::Paid, 'paid_at' => now()] : []),
         ]);
 
         if (! $notifyCustomer) {
@@ -88,7 +90,7 @@ class OrderFulfilment
      */
     private function guardPaid(Order $order): void
     {
-        if (! $order->isPaid()) {
+        if (! $order->isConfirmed()) {
             throw new ShopException(__('Order :number has not been paid yet.', ['number' => $order->number]));
         }
     }

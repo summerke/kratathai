@@ -66,6 +66,7 @@ class OrderInfolist
                                             ->weight('bold'),
                                         TextEntry::make('status')->label(__('Order'))->badge(),
                                         TextEntry::make('payment_status')->label(__('Payment'))->badge(),
+                                        TextEntry::make('payment_method')->label(__('Payment method'))->formatStateUsing(fn ($state, $record): string => $record->paymentMethodLabel()),
                                         TextEntry::make('created_at')->label(__('Placed'))->dateTime('d-m-Y H:i'),
                                         TextEntry::make('paid_at')->label(__('Paid'))->dateTime('d-m-Y H:i')->placeholder('—'),
                                         TextEntry::make('mollie_payment_id')->label(__('Mollie ID'))->placeholder('—')->copyable(),

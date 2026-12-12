@@ -120,6 +120,8 @@ class ShopSettingsPage extends Page
                                     ->columns(2)
                                     ->schema([
                                         Toggle::make('pickup_enabled')->label(__('Guests can order for pickup'))->columnSpanFull(),
+                                        Toggle::make('pickup_cash_enabled')->label(__('Guests can pay in cash on pickup'))->helperText(__('Besides paying online. The kitchen screen shows the amount to collect.')),
+                                        Toggle::make('pickup_card_enabled')->label(__('Guests can pay by card on pickup')),
                                         TextInput::make('pickup_slot_minutes')->label(__('Pickup slot length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
                                         TextInput::make('pickup_slot_capacity')->label(__('Maximum per pickup slot'))->helperText(__('Orders per slot, unless a weekday below says otherwise.'))->numeric()->integer()->minValue(0)->required(),
                                         TextInput::make('preparation_minutes')->label(__('Order pickup at least'))->helperText(__('Minutes before the slot starts. After that the slot can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
@@ -130,7 +132,8 @@ class ShopSettingsPage extends Page
                                     ->icon(Heroicon::OutlinedTruck)
                                     ->columns(2)
                                     ->schema([
-                                        Toggle::make('delivery_enabled')->label(__('Guests can order for delivery'))->helperText(__('Areas, minimum order and costs: Delivery zones.'))->columnSpanFull(),
+                                        Toggle::make('delivery_enabled')->label(__('Guests can order for delivery'))->helperText(__('Areas, minimum order and costs: Delivery zones.')),
+                                        Toggle::make('delivery_card_enabled')->label(__('Guests can pay by card on delivery'))->helperText(__('Paying in cash is not possible for delivery.')),
                                         TextInput::make('delivery_slot_minutes')->label(__('Delivery moment length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(180)->required(),
                                         TextInput::make('delivery_slot_capacity')->label(__('Maximum per delivery moment'))->helperText(__('Per ride of the driver, unless a weekday below says otherwise.'))->numeric()->integer()->minValue(0)->required(),
                                         TextInput::make('delivery_preparation_minutes')->label(__('Order delivery at least'))->helperText(__('Minutes before the delivery moment. After that it can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),

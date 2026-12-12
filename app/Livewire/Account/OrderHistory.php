@@ -22,7 +22,7 @@ class OrderHistory extends Component
     {
         /** @var User $user */
         $user = Auth::user();
-        $placed = $user->orders()->where(fn ($query) => $query->where('payment_status', PaymentStatus::Paid)->orWhere('payment_status', PaymentStatus::Refunded));
+        $placed = $user->orders()->where(fn ($query) => $query->whereIn('payment_status', PaymentStatus::confirmed())->orWhere('payment_status', PaymentStatus::Refunded));
 
         return view('livewire.account.order-history', [
             'activeOrders' => (clone $placed)->with('items')->whereIn('status', OrderStatus::open())->orderBy('slot_date')->orderBy('slot_time')->get(),

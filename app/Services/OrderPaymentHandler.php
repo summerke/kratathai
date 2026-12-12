@@ -50,11 +50,19 @@ class OrderPaymentHandler
         $order->refresh();
 
         if ($becamePaid) {
-            Mail::to($order->customer_email)->queue(new OrderConfirmation($order));
+            $this->notifyPlaced($order);
+        }
+    }
 
-            if ($adminEmail = $this->settings->orderNotificationEmail()) {
-                Mail::to($adminEmail)->queue(new NewOrderReceived($order));
-            }
+    /**
+     * Confirmation to the guest and a notice to the restaurant, once an order is paid or placed to pay on pickup.
+     */
+    public function notifyPlaced(Order $order): void
+    {
+        Mail::to($order->customer_email)->queue(new OrderConfirmation($order));
+
+        if ($adminEmail = $this->settings->orderNotificationEmail()) {
+            Mail::to($adminEmail)->queue(new NewOrderReceived($order));
         }
     }
 }

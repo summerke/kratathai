@@ -78,6 +78,20 @@
                 <textarea id="notes" wire:model.blur="notes" rows="3" maxlength="1000" class="input mt-3 py-3" placeholder="{{ $isDelivery ? __('e.g. ring the bell twice, or an allergy we should know about') : __('e.g. an allergy we should know about') }}"></textarea>
             </section>
 
+            @if (count($paymentMethods) > 1)
+                <section aria-labelledby="payment-heading">
+                    <h2 id="payment-heading" class="text-xl font-semibold">{{ __('How do you want to pay?') }}</h2>
+                    <div @class(['mt-4 grid gap-3', 'sm:grid-cols-2' => count($paymentMethods) === 2, 'sm:grid-cols-3' => count($paymentMethods) === 3]) role="radiogroup" aria-labelledby="payment-heading">
+                        @foreach ($paymentMethods as $method)
+                            <label wire:key="payment-{{ $method->value }}" @class(['relative flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border p-4 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-ink', 'border-ink bg-ink text-white' => $paymentMethod === $method->value, 'border-line bg-white hover:border-ink' => $paymentMethod !== $method->value])>
+                                <input type="radio" wire:model.live="paymentMethod" value="{{ $method->value }}" class="sr-only">
+                                {{ $method === \App\Enums\PaymentMethod::Online ? __('Pay online now') : $method->labelFor($type) }}
+                            </label>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             @if ($settings->tipsEnabled())
                 <section aria-labelledby="tip-heading">
                     <h2 id="tip-heading" class="text-xl font-semibold">{{ __('Add a tip?') }}</h2>
@@ -130,13 +144,22 @@
                 </dl>
 
                 <button type="submit" class="btn-primary mt-6 w-full" wire:loading.attr="disabled" wire:target="placeOrder" @disabled($days === [])>
-                    <span wire:loading.remove wire:target="placeOrder">{{ __('Pay :amount', ['amount' => Money::format($total)]) }}</span>
-                    <span wire:loading wire:target="placeOrder">{{ __('Redirecting to payment…') }}</span>
+                    @if ($paysOnHandover)
+                        <span wire:loading.remove wire:target="placeOrder">{{ __('Place order') }} · {{ Money::format($total) }}</span>
+                        <span wire:loading wire:target="placeOrder">{{ __('Placing your order…') }}</span>
+                    @else
+                        <span wire:loading.remove wire:target="placeOrder">{{ __('Pay :amount', ['amount' => Money::format($total)]) }}</span>
+                        <span wire:loading wire:target="placeOrder">{{ __('Redirecting to payment…') }}</span>
+                    @endif
                 </button>
-                <p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-subtle">
+                @if ($paysOnHandover)
+                    <p class="mt-3 text-center text-xs text-subtle">{{ __('You pay :method.', ['method' => mb_strtolower(\App\Enums\PaymentMethod::from($paymentMethod)->labelFor($type))]) }}</p>
+                @else
+                    <p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-subtle">
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
                     {{ __('Secure payment via Mollie (iDEAL, cards and more)') }}
                 </p>
+                @endif
             </div>
         </aside>
     </form>

@@ -22,7 +22,7 @@ enum OrderStatus: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Pending => __('Awaiting payment'),
-            self::Paid => __('Paid'),
+            self::Paid => __('Received'),
             self::InKitchen => __('In the kitchen'),
             self::ReadyForPickup => __('Ready for pickup'),
             self::OutForDelivery => __('Out for delivery'),

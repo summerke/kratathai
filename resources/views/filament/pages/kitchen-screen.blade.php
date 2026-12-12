@@ -27,6 +27,7 @@
         .ks-removed { display: block; font-size: 1rem; font-weight: 800; color: #b91c1c; text-transform: uppercase; letter-spacing: .02em; }
         .ks-note { display: block; font-size: 1rem; font-weight: 700; color: #b91c1c; }
         .ks-remark { font-size: 1rem; padding: .5rem .75rem; border-radius: .5rem; background: #fef3c7; color: #78350f; margin-bottom: .75rem; }
+        .ks-collect { font-size: 1rem; font-weight: 800; padding: .5rem .75rem; border-radius: .5rem; background: #dcfce7; color: #14532d; margin-bottom: .75rem; }
         .ks-empty { text-align: center; padding: 4rem 1rem; font-size: 1.25rem; opacity: .6; }
         @if ($this instanceof \App\Filament\Pages\KitchenDisplay)
             .fi-page { padding: 1.5rem; }
@@ -116,6 +117,9 @@
                                 </ul>
                                 @if ($order->notes)
                                     <p class="ks-remark">{{ $order->notes }}</p>
+                                @endif
+                                @if ($order->isToBePaidOnHandover())
+                                    <p class="ks-collect">{{ $order->paymentMethodLabel() }}: {{ \App\Support\Money::format($order->total) }}</p>
                                 @endif
                                 @if ($next = $order->status->next($order->fulfilment_type))
                                     <div class="ks-action">

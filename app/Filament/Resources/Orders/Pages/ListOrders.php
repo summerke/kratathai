@@ -26,7 +26,7 @@ class ListOrders extends ListRecords
             'open' => Tab::make(__('To do'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', OrderStatus::open())),
             'paid' => Tab::make(__('All paid'))
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('payment_status', [PaymentStatus::Paid, PaymentStatus::Refunded])),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('payment_status', [...PaymentStatus::confirmed(), PaymentStatus::Refunded])),
             'all' => Tab::make(__('All')),
         ];
     }

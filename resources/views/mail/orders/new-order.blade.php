@@ -9,6 +9,8 @@
 
 @include('mail.orders._items')
 
+**{{ __('Payment method') }}:** {{ $order->paymentMethodLabel() }}
+
 @if ($order->notes)
 **{{ __('Notes') }}:** {{ \App\Support\MailText::plain($order->notes) }}
 @endif

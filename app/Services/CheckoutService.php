@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\FulfilmentType;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\ShopException;
 use App\Models\Order;
@@ -27,14 +28,15 @@ class CheckoutService
     ) {}
 
     /**
-     * Turns the cart into an order awaiting payment in the chosen slot. The slot keeps the place
-     * while the payment is open; a failed or expired payment gives it back.
+     * Turns the cart into an order in the chosen slot. Paid online, it awaits payment and the slot keeps the place
+     * while the payment is open; a failed or expired payment gives it back. Paid in cash or by card on handover, the order
+     * goes to the kitchen straight away.
      *
      * @param  array{customer_name: string, customer_email: string, customer_phone?: ?string, street?: ?string, house_number?: ?string, city?: ?string, notes?: ?string, user_id?: ?int}  $customer
      *
      * @throws ShopException
      */
-    public function placeOrder(array $customer, string $slotDate, string $slotTime, int $tip = 0): Order
+    public function placeOrder(array $customer, string $slotDate, string $slotTime, int $tip = 0, PaymentMethod $paymentMethod = PaymentMethod::Online): Order
     {
         if (! $this->settings->acceptsOrders()) {
             throw new ShopException(__('We are not taking orders at the moment.'));
@@ -47,6 +49,10 @@ class CheckoutService
 
         if ($lines->isEmpty()) {
             throw new ShopException(__('Your order is empty.'));
+        }
+
+        if (! in_array($paymentMethod, $this->settings->paymentMethodsFor($type), true)) {
+            throw new ShopException(__('This payment method is not available for your order. Please choose another one.'));
         }
 
         $subtotal = $lines->sum(fn (CartLine $line): int => $line->total());
@@ -76,11 +82,13 @@ class CheckoutService
         $tip = $this->settings->tipsEnabled() ? max(0, min($tip, self::MAX_TIP)) : 0;
         $weight = $this->cart->capacityWeight($lines);
 
-        return $this->reservation->reserve($slotDate, $slotTime, $type, $weight, function (TimeSlot $slot) use ($customer, $type, $zone, $lines, $subtotal, $deliveryCost, $tip, $weight): Order {
+        return $this->reservation->reserve($slotDate, $slotTime, $type, $weight, function (TimeSlot $slot) use ($customer, $type, $zone, $lines, $subtotal, $deliveryCost, $tip, $weight, $paymentMethod): Order {
+            $paysOnHandover = $paymentMethod->isPaidOnHandover();
             $order = Order::create([
                 ...$customer,
-                'status' => OrderStatus::Pending,
-                'payment_status' => PaymentStatus::Open,
+                'status' => $paysOnHandover ? OrderStatus::Paid : OrderStatus::Pending,
+                'payment_status' => $paysOnHandover ? PaymentStatus::PayOnHandover : PaymentStatus::Open,
+                'payment_method' => $paymentMethod,
                 'fulfilment_type' => $type,
                 'time_slot_id' => $slot->id,
                 'slot_date' => $slot->date->toDateString(),

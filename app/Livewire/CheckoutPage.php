@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\FulfilmentType;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\ShopException;
 use App\Models\Order;
@@ -12,6 +13,7 @@ use App\Services\Cart;
 use App\Services\CheckoutService;
 use App\Services\GuestOrders;
 use App\Services\MolliePaymentService;
+use App\Services\OrderPaymentHandler;
 use App\Services\ShopSettings;
 use App\Services\SlotPlanner;
 use App\Support\CartLine;
@@ -54,6 +56,8 @@ class CheckoutPage extends Component
      * Tip in cents.
      */
     public int $tip = 0;
+
+    public string $paymentMethod = 'online';
 
     public function mount(Cart $cart, ShopSettings $settings, SlotPlanner $planner): void
     {
@@ -122,6 +126,7 @@ class CheckoutPage extends Component
             'city' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'tip' => ['integer', 'min:0', 'max:'.CheckoutService::MAX_TIP],
+            'paymentMethod' => ['required', Rule::enum(PaymentMethod::class)],
         ];
     }
 
@@ -151,7 +156,7 @@ class CheckoutPage extends Component
         ];
     }
 
-    public function placeOrder(CheckoutService $checkout, MolliePaymentService $mollie, Cart $cart, GuestOrders $guestOrders): void
+    public function placeOrder(CheckoutService $checkout, MolliePaymentService $mollie, Cart $cart, GuestOrders $guestOrders, OrderPaymentHandler $notifications): void
     {
         $this->validate();
 
@@ -179,8 +184,10 @@ class CheckoutPage extends Component
 
         session()->put('checkout.customer', $this->only(['customerName', 'customerEmail', 'customerPhone', 'street', 'houseNumber', 'city']));
 
+        $paymentMethod = PaymentMethod::from($this->paymentMethod);
+
         try {
-            $order = $checkout->placeOrder($customer, $this->slotDate, $this->slotTime, $this->tip);
+            $order = $checkout->placeOrder($customer, $this->slotDate, $this->slotTime, $this->tip, $paymentMethod);
         } catch (ShopException $exception) {
             $this->slotTime = '';
             $this->dispatch('notify', message: $exception->getMessage(), type: 'error');
@@ -189,6 +196,19 @@ class CheckoutPage extends Component
         }
 
         RateLimiter::hit($throttleKey, 600);
+
+        if ($order->user_id === null) {
+            $guestOrders->remember($order);
+        }
+
+        if ($paymentMethod->isPaidOnHandover()) {
+            $notifications->notifyPlaced($order);
+            $cart->clear();
+            $this->dispatch('cart-updated');
+            $this->redirectRoute('orders.show', $order, navigate: true);
+
+            return;
+        }
 
         try {
             $checkoutUrl = $mollie->createPayment($order);
@@ -201,10 +221,6 @@ class CheckoutPage extends Component
         }
 
         session()->put('checkout.pending_order', $order->ulid);
-
-        if ($order->user_id === null) {
-            $guestOrders->remember($order);
-        }
 
         $this->redirect($checkoutUrl);
     }
@@ -238,8 +254,16 @@ class CheckoutPage extends Component
         $subtotal = $lines->sum(fn (CartLine $line): int => $line->total());
         $deliveryCost = $cart->deliveryCost($subtotal);
         $tip = $settings->tipsEnabled() ? $this->tip : 0;
+        $paymentMethods = $settings->paymentMethodsFor($type);
+
+        // A method that is not offered for this order (e.g. after switching to delivery) falls back to online.
+        if (! in_array(PaymentMethod::tryFrom($this->paymentMethod), $paymentMethods, true)) {
+            $this->paymentMethod = PaymentMethod::Online->value;
+        }
 
         return view('livewire.checkout-page', [
+            'paymentMethods' => $paymentMethods,
+            'paysOnHandover' => PaymentMethod::from($this->paymentMethod)->isPaidOnHandover(),
             'type' => $type,
             'days' => $days,
             'availableSlots' => $chosenDay['slots'] ?? [],

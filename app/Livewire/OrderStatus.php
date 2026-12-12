@@ -44,7 +44,7 @@ class OrderStatus extends Component
             $this->order->refresh();
         }
 
-        if ($this->order->isPaid() && session('checkout.pending_order') === $this->order->ulid) {
+        if ($this->order->isConfirmed() && session('checkout.pending_order') === $this->order->ulid) {
             app(Cart::class)->clear();
             session()->forget('checkout.pending_order');
             $this->dispatch('cart-updated');

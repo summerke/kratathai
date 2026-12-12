@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\FulfilmentType;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Services\ShopSettings;
 use Database\Factories\OrderFactory;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 #[Fillable([
-    'number', 'user_id', 'status', 'payment_status', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
+    'number', 'user_id', 'status', 'payment_status', 'payment_method', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
     'customer_name', 'customer_email', 'customer_phone', 'street', 'house_number', 'postal_code', 'city',
     'delivery_zone_id', 'notes', 'subtotal', 'delivery_cost', 'tip', 'total', 'vat_total', 'mollie_payment_id',
     'paid_at', 'completed_at', 'internal_notes',
@@ -28,6 +29,15 @@ class Order extends Model
     use HasFactory, HasUlids;
 
     /**
+     * Matches the column default, so an order that is not saved yet also has a payment method.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'payment_method' => 'online',
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -35,6 +45,7 @@ class Order extends Model
         return [
             'status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
+            'payment_method' => PaymentMethod::class,
             'fulfilment_type' => FulfilmentType::class,
             'slot_date' => 'date',
             'capacity_weight' => 'integer',
@@ -107,7 +118,7 @@ class Order extends Model
 
         $query->where('status', '!=', OrderStatus::Cancelled)
             ->where(fn (Builder $query) => $query
-                ->where('payment_status', PaymentStatus::Paid)
+                ->whereIn('payment_status', PaymentStatus::confirmed())
                 ->orWhere(fn (Builder $query) => $query
                     ->where('payment_status', PaymentStatus::Open)
                     ->where('created_at', '>=', $holdStartedAfter)));
@@ -116,6 +127,35 @@ class Order extends Model
     public function isPaid(): bool
     {
         return $this->payment_status === PaymentStatus::Paid;
+    }
+
+    /**
+     * Paid online, or placed to pay on handover: either way the kitchen makes it.
+     */
+    public function isConfirmed(): bool
+    {
+        return in_array($this->payment_status, PaymentStatus::confirmed(), true);
+    }
+
+    /**
+     * Still to be paid in cash or by card when the order is picked up or delivered.
+     */
+    public function isToBePaidOnHandover(): bool
+    {
+        return $this->payment_status === PaymentStatus::PayOnHandover;
+    }
+
+    public function paymentMethodLabel(): string
+    {
+        return $this->payment_method->labelFor($this->fulfilment_type);
+    }
+
+    /**
+     * @param  Builder<Order>  $query
+     */
+    public function scopeConfirmed(Builder $query): void
+    {
+        $query->whereIn('payment_status', PaymentStatus::confirmed());
     }
 
     public function isDelivery(): bool

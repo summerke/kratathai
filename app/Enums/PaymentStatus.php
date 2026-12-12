@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Mirrors the Mollie payment statuses the shop acts on.
+ * Mirrors the Mollie payment statuses the shop acts on, plus PayOnHandover for an order paid in cash or by card when it is handed over.
  */
 enum PaymentStatus: string implements HasColor, HasLabel
 {
@@ -16,6 +16,7 @@ enum PaymentStatus: string implements HasColor, HasLabel
     case Expired = 'expired';
     case Canceled = 'canceled';
     case Refunded = 'refunded';
+    case PayOnHandover = 'pay_on_handover';
 
     public function getLabel(): string
     {
@@ -26,6 +27,7 @@ enum PaymentStatus: string implements HasColor, HasLabel
             self::Expired => __('Expired'),
             self::Canceled => __('Canceled'),
             self::Refunded => __('Refunded'),
+            self::PayOnHandover => __('To be paid on handover'),
         };
     }
 
@@ -35,8 +37,18 @@ enum PaymentStatus: string implements HasColor, HasLabel
             self::Open => 'gray',
             self::Paid => 'success',
             self::Failed, self::Expired, self::Canceled => 'danger',
-            self::Refunded => 'warning',
+            self::Refunded, self::PayOnHandover => 'warning',
         };
+    }
+
+    /**
+     * Statuses of an order the kitchen makes: paid online, or to be paid when it is handed over.
+     *
+     * @return list<self>
+     */
+    public static function confirmed(): array
+    {
+        return [self::Paid, self::PayOnHandover];
     }
 
     public function isFinalFailure(): bool

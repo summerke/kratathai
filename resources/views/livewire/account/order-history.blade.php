@@ -27,6 +27,7 @@
                             <span class="flex-1">
                                 <span class="block font-semibold">{{ $this->label($order) }}</span>
                                 <span class="block text-sm text-subtle">{{ $order->items->map(fn ($item) => $item->quantity.'× '.$item->name)->join(', ') }}</span>
+                                <span class="mt-1 block text-xs text-subtle">{{ $order->paymentMethodLabel() }} · {{ Money::format($order->total) }}</span>
                             </span>
                             <span class="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-cream">{{ $order->status->getLabel() }}</span>
                         </a>
@@ -54,7 +55,7 @@
                             </span>
                             <span class="text-right">
                                 <span class="block font-semibold tabular-nums">{{ Money::format($order->total) }}</span>
-                                <span class="block text-xs text-subtle">{{ $order->status->getLabel() }}</span>
+                                <span class="block text-xs text-subtle">{{ $order->status->getLabel() }} · {{ $order->paymentMethodLabel() }}</span>
                             </span>
                         </a>
                     </li>

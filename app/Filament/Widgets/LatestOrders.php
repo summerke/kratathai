@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use Filament\Actions\Action;
@@ -22,7 +21,7 @@ class LatestOrders extends TableWidget
         return $table
             ->heading(__('Today\'s orders'))
             ->query(Order::query()
-                ->where('payment_status', PaymentStatus::Paid)
+                ->confirmed()
                 ->whereIn('status', OrderStatus::open())
                 ->whereDate('slot_date', today())
                 ->orderBy('slot_time'))
