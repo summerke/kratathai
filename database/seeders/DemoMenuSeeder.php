@@ -55,7 +55,8 @@ class DemoMenuSeeder extends Seeder
             'pickup_slot_minutes' => 15,
             'pickup_slot_capacity' => 5,
             'preparation_minutes' => 30,
-            'last_slot_before_closing_minutes' => 30,
+            'last_slot_before_closing_minutes' => 15,
+            'delivery_last_slot_before_closing_minutes' => 30,
             'order_days_ahead' => 2,
             'tips_enabled' => true,
         ]);

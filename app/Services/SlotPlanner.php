@@ -62,7 +62,7 @@ class SlotPlanner
         $day = CarbonImmutable::parse($date->toDateString());
         $step = $this->settings->slotMinutes($type);
         $closes = $day->setTimeFromTimeString($hours['closes']);
-        $lastStartBefore = $closes->subMinutes($this->settings->lastSlotBeforeClosingMinutes());
+        $lastStart = $closes->subMinutes($this->settings->lastSlotBeforeClosingMinutes($type));
         $start = $day->setTimeFromTimeString($hours['opens']);
 
         if ($type === FulfilmentType::Delivery) {
@@ -71,7 +71,7 @@ class SlotPlanner
 
         $times = [];
 
-        for ($moment = $start; $moment->lt($lastStartBefore); $moment = $moment->addMinutes($step)) {
+        for ($moment = $start; $moment->lte($lastStart); $moment = $moment->addMinutes($step)) {
             $times[] = $moment->format('H:i');
         }
 

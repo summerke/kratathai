@@ -30,14 +30,23 @@ class SlotPlannerTest extends TestCase
         Setting::put('opening_hours', array_map(fn (int $day): array => ['day' => $day, 'is_open' => true, 'opens' => '17:00', 'closes' => '21:00'], range(1, 7)));
     }
 
-    public function test_pickup_slots_follow_the_opening_hours_and_skip_the_last_quarter(): void
+    public function test_pickup_slots_follow_the_opening_hours_up_to_the_last_pickup_time(): void
     {
         $times = $this->planner()->timesOn(CarbonImmutable::parse(self::TUESDAY), FulfilmentType::Pickup);
 
         $this->assertSame('17:00', $times[0]);
         $this->assertSame('17:15', $times[1]);
-        $this->assertSame('20:30', end($times));
-        $this->assertCount(15, $times);
+        $this->assertSame('20:45', end($times));
+        $this->assertCount(16, $times);
+    }
+
+    public function test_delivery_can_stop_earlier_before_closing_than_pickup(): void
+    {
+        Setting::put('last_slot_before_closing_minutes', 15);
+        Setting::put('delivery_last_slot_before_closing_minutes', 60);
+
+        $this->assertSame('20:45', last($this->planner()->timesOn(CarbonImmutable::parse(self::TUESDAY), FulfilmentType::Pickup)));
+        $this->assertSame('20:00', last($this->planner()->timesOn(CarbonImmutable::parse(self::TUESDAY), FulfilmentType::Delivery)));
     }
 
     public function test_delivery_moments_start_one_ride_after_opening(): void
@@ -96,7 +105,8 @@ class SlotPlannerTest extends TestCase
         $saturday = '2026-12-19';
         Setting::put('pickup_slot_capacity', 5);
         Setting::put('delivery_slot_capacity', 3);
-        Setting::put('slot_capacity_by_weekday', [['day' => 6, 'pickup' => 8, 'delivery' => null]]);
+        Setting::put('pickup_slot_capacity_by_weekday', [6 => 8]);
+        Setting::put('delivery_slot_capacity_by_weekday', [6 => null]);
         TimeSlot::create(['date' => $saturday, 'time' => '19:00', 'type' => FulfilmentType::Pickup, 'capacity_override' => 2]);
 
         $this->assertSame(8, $this->planner()->find($saturday, '18:00', FulfilmentType::Pickup)->capacity);
@@ -155,7 +165,7 @@ class SlotPlannerTest extends TestCase
 
         $wednesday = $this->planner()->timesOn(CarbonImmutable::parse('2026-12-16'), FulfilmentType::Pickup);
         $this->assertSame('12:00', $wednesday[0]);
-        $this->assertSame('13:30', end($wednesday));
+        $this->assertSame('13:45', end($wednesday));
     }
 
     public function test_separate_kitchen_hours_replace_the_opening_hours(): void
@@ -166,7 +176,7 @@ class SlotPlannerTest extends TestCase
         $times = $this->planner()->timesOn(CarbonImmutable::parse(self::TUESDAY), FulfilmentType::Pickup);
 
         $this->assertSame('18:00', $times[0]);
-        $this->assertSame('19:30', end($times));
+        $this->assertSame('19:45', end($times));
     }
 
     public function test_guests_can_order_only_the_set_number_of_days_ahead(): void

@@ -29,10 +29,12 @@ class ShopSettings
         'pickup_slot_capacity' => 4,
         'delivery_slot_minutes' => 30,
         'delivery_slot_capacity' => 3,
-        'slot_capacity_by_weekday' => null,
+        'pickup_slot_capacity_by_weekday' => null,
+        'delivery_slot_capacity_by_weekday' => null,
         'preparation_minutes' => 30,
         'delivery_preparation_minutes' => 45,
         'last_slot_before_closing_minutes' => 15,
+        'delivery_last_slot_before_closing_minutes' => null,
         'order_days_ahead' => 2,
         'capacity_in_points' => false,
         'payment_hold_minutes' => 20,
@@ -68,7 +70,11 @@ class ShopSettings
         $values = array_merge(self::DEFAULTS, array_intersect_key(Setting::allValues(), self::DEFAULTS));
         $values['opening_hours'] ??= OpeningHours::defaultDays();
         $values['kitchen_hours'] ??= $values['opening_hours'];
-        $values['slot_capacity_by_weekday'] = $this->slotCapacityByWeekday();
+        foreach (FulfilmentType::cases() as $type) {
+            $values["{$type->value}_slot_capacity_by_weekday"] = $this->slotCapacityByWeekday($type);
+        }
+
+        $values['delivery_last_slot_before_closing_minutes'] = $this->lastSlotBeforeClosingMinutes(FulfilmentType::Delivery);
 
         return $values;
     }
@@ -135,29 +141,27 @@ class ShopSettings
      */
     public function slotCapacity(FulfilmentType $type, ?CarbonInterface $date = null): int
     {
-        $weekdayCapacity = $date ? $this->slotCapacityByWeekday()[$date->isoWeekday() - 1][$type->value] : null;
+        $weekdayCapacity = $date ? $this->slotCapacityByWeekday($type)[$date->isoWeekday()] : null;
 
         return max(0, $weekdayCapacity ?? (int) $this->get($type === FulfilmentType::Pickup ? 'pickup_slot_capacity' : 'delivery_slot_capacity'));
     }
 
     /**
-     * One row per ISO weekday (Monday first); null means that day uses the general maximum.
+     * Maximum per ISO weekday (1 = Monday); null means that day uses the general maximum.
      *
-     * @return list<array{day: int, pickup: ?int, delivery: ?int}>
+     * @return array<int, ?int>
      */
-    public function slotCapacityByWeekday(): array
+    public function slotCapacityByWeekday(FulfilmentType $type): array
     {
-        $stored = collect((array) $this->get('slot_capacity_by_weekday'))->keyBy('day');
+        $stored = (array) $this->get("{$type->value}_slot_capacity_by_weekday");
+        $capacities = [];
 
-        return array_map(function (int $day) use ($stored): array {
-            $row = (array) $stored->get($day, []);
+        foreach (range(1, 7) as $day) {
+            $value = $stored[$day] ?? $stored[(string) $day] ?? null;
+            $capacities[$day] = is_numeric($value) ? max(0, (int) $value) : null;
+        }
 
-            return [
-                'day' => $day,
-                'pickup' => is_numeric($row['pickup'] ?? null) ? (int) $row['pickup'] : null,
-                'delivery' => is_numeric($row['delivery'] ?? null) ? (int) $row['delivery'] : null,
-            ];
-        }, range(1, 7));
+        return $capacities;
     }
 
     /**
@@ -168,9 +172,15 @@ class ShopSettings
         return max(0, (int) $this->get($type === FulfilmentType::Pickup ? 'preparation_minutes' : 'delivery_preparation_minutes'));
     }
 
-    public function lastSlotBeforeClosingMinutes(): int
+    /**
+     * The last slot starts this many minutes before closing, e.g. 15: at 22:00 closing the last slot is 21:45.
+     * Delivery falls back to the pickup value until it has its own.
+     */
+    public function lastSlotBeforeClosingMinutes(FulfilmentType $type): int
     {
-        return max(0, (int) $this->get('last_slot_before_closing_minutes'));
+        $minutes = $type === FulfilmentType::Delivery ? $this->get('delivery_last_slot_before_closing_minutes') : null;
+
+        return max(0, (int) ($minutes ?? $this->get('last_slot_before_closing_minutes')));
     }
 
     public function orderDaysAhead(): int

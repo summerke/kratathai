@@ -2,13 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\FulfilmentType;
 use App\Services\ShopSettings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -17,9 +17,12 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -109,29 +112,40 @@ class ShopSettingsPage extends Page
                     ]),
                 Section::make(__('Time slots and capacity'))
                     ->icon(Heroicon::OutlinedQueueList)
-                    ->columns(2)
                     ->schema([
-                        TextInput::make('pickup_slot_minutes')->label(__('Pickup slot length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
-                        TextInput::make('pickup_slot_capacity')->label(__('Maximum per pickup slot'))->numeric()->integer()->minValue(0)->required(),
-                        TextInput::make('delivery_slot_minutes')->label(__('Delivery moment length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(180)->required(),
-                        TextInput::make('delivery_slot_capacity')->label(__('Maximum per delivery moment'))->helperText(__('Per ride of the driver.'))->numeric()->integer()->minValue(0)->required(),
-                        TextInput::make('preparation_minutes')->label(__('Order pickup at least'))->helperText(__('Minutes before the slot starts. After that the slot can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
-                        TextInput::make('delivery_preparation_minutes')->label(__('Order delivery at least'))->helperText(__('Minutes before the delivery moment. After that it can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
-                        TextInput::make('last_slot_before_closing_minutes')->label(__('No slots before closing'))->helperText(__('e.g. 15: no slot in the last quarter.'))->suffix(__('min'))->numeric()->integer()->minValue(0)->required(),
-                        TextInput::make('order_days_ahead')->label(__('Order ahead'))->helperText(__('0 = today only, 2 = today and the next two days.'))->suffix(__('days'))->numeric()->integer()->minValue(0)->maxValue(14)->required(),
-                        TextInput::make('payment_hold_minutes')->label(__('Hold a place while paying'))->helperText(__('An unpaid order gives its place back after this time.'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
-                        Toggle::make('capacity_in_points')
-                            ->label(__('Count capacity in kitchen points'))
-                            ->helperText(__('Off: every order counts as 1. On: an order counts the kitchen points of its dishes, so a large order takes more room.'))
-                            ->columnSpanFull(),
-                        self::capacityPerWeekday(),
-                    ]),
-                Section::make(__('Pickup and delivery'))
-                    ->icon(Heroicon::OutlinedTruck)
-                    ->columns(2)
-                    ->schema([
-                        Toggle::make('pickup_enabled')->label(__('Pickup')),
-                        Toggle::make('delivery_enabled')->label(__('Delivery'))->live()->helperText(__('Areas, minimum order and costs: Delivery zones.')),
+                        Tabs::make('fulfilment')
+                            ->tabs([
+                                Tab::make(__('Pickup'))
+                                    ->icon(Heroicon::OutlinedShoppingBag)
+                                    ->columns(2)
+                                    ->schema([
+                                        Toggle::make('pickup_enabled')->label(__('Guests can order for pickup'))->columnSpanFull(),
+                                        TextInput::make('pickup_slot_minutes')->label(__('Pickup slot length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
+                                        TextInput::make('pickup_slot_capacity')->label(__('Maximum per pickup slot'))->helperText(__('Orders per slot, unless a weekday below says otherwise.'))->numeric()->integer()->minValue(0)->required(),
+                                        TextInput::make('preparation_minutes')->label(__('Order pickup at least'))->helperText(__('Minutes before the slot starts. After that the slot can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
+                                        TextInput::make('last_slot_before_closing_minutes')->label(__('Last pickup time'))->helperText(__('e.g. 15: closing at 22:00 makes 21:45 the last time.'))->suffix(__('min before closing'))->numeric()->integer()->minValue(0)->required(),
+                                        self::capacityPerWeekday(FulfilmentType::Pickup),
+                                    ]),
+                                Tab::make(__('Delivery'))
+                                    ->icon(Heroicon::OutlinedTruck)
+                                    ->columns(2)
+                                    ->schema([
+                                        Toggle::make('delivery_enabled')->label(__('Guests can order for delivery'))->helperText(__('Areas, minimum order and costs: Delivery zones.'))->columnSpanFull(),
+                                        TextInput::make('delivery_slot_minutes')->label(__('Delivery moment length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(180)->required(),
+                                        TextInput::make('delivery_slot_capacity')->label(__('Maximum per delivery moment'))->helperText(__('Per ride of the driver, unless a weekday below says otherwise.'))->numeric()->integer()->minValue(0)->required(),
+                                        TextInput::make('delivery_preparation_minutes')->label(__('Order delivery at least'))->helperText(__('Minutes before the delivery moment. After that it can no longer be chosen.'))->suffix(__('min before'))->numeric()->integer()->minValue(0)->maxValue(1440)->required(),
+                                        TextInput::make('delivery_last_slot_before_closing_minutes')->label(__('Last delivery moment'))->helperText(__('e.g. 30: closing at 22:00 makes 21:30 the last moment.'))->suffix(__('min before closing'))->numeric()->integer()->minValue(0)->required(),
+                                        self::capacityPerWeekday(FulfilmentType::Delivery),
+                                    ]),
+                            ]),
+                        Grid::make(2)->schema([
+                            TextInput::make('order_days_ahead')->label(__('Order ahead'))->helperText(__('0 = today only, 2 = today and the next two days.'))->suffix(__('days'))->numeric()->integer()->minValue(0)->maxValue(14)->required(),
+                            TextInput::make('payment_hold_minutes')->label(__('Hold a place while paying'))->helperText(__('An unpaid order gives its place back after this time.'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
+                            Toggle::make('capacity_in_points')
+                                ->label(__('Count capacity in kitchen points'))
+                                ->helperText(__('Off: every order counts as 1. On: an order counts the kitchen points of its dishes, so a large order takes more room.'))
+                                ->columnSpanFull(),
+                        ]),
                     ]),
                 Section::make(__('Table reservations'))
                     ->icon(Heroicon::OutlinedCalendarDays)
@@ -174,41 +188,23 @@ class ShopSettingsPage extends Page
 
     /**
      * Optional maximum per weekday, e.g. more orders on Saturday when more staff is working.
-     * An empty field keeps the general maximum above.
+     * An empty field keeps the general maximum.
      */
-    private static function capacityPerWeekday(): Repeater
+    private static function capacityPerWeekday(FulfilmentType $type): Fieldset
     {
-        $placeholder = fn (string $setting): \Closure => fn (Get $get): string => __('Default: :count', ['count' => (int) $get("../../{$setting}")]);
+        $general = $type === FulfilmentType::Pickup ? 'pickup_slot_capacity' : 'delivery_slot_capacity';
 
-        return Repeater::make('slot_capacity_by_weekday')
-            ->label(__('Maximum per weekday'))
-            ->helperText(__('Leave empty to use the maximum above. Single dates and times: Time slots.'))
-            ->addable(false)
-            ->deletable(false)
-            ->reorderable(false)
-            ->compact()
-            ->table(fn (Get $get): array => array_values(array_filter([
-                TableColumn::make(__('Day')),
-                TableColumn::make(__('Maximum per pickup slot')),
-                $get('delivery_enabled') ? TableColumn::make(__('Maximum per delivery moment')) : null,
-            ])))
-            ->schema([
-                Hidden::make('day'),
-                Text::make(fn (Get $get): string => ucfirst(now()->startOfWeek()->addDays(((int) $get('day')) - 1)->translatedFormat('l'))),
-                TextInput::make('pickup')
-                    ->hiddenLabel()
+        return Fieldset::make(__('Maximum per weekday'))
+            ->columns(['default' => 2, 'sm' => 4, 'xl' => 7])
+            ->schema(array_map(
+                fn (int $day): TextInput => TextInput::make("{$type->value}_slot_capacity_by_weekday.{$day}")
+                    ->label(ucfirst(now()->startOfWeek()->addDays($day - 1)->translatedFormat('l')))
                     ->numeric()
                     ->integer()
                     ->minValue(0)
-                    ->placeholder($placeholder('pickup_slot_capacity')),
-                TextInput::make('delivery')
-                    ->hiddenLabel()
-                    ->numeric()
-                    ->integer()
-                    ->minValue(0)
-                    ->placeholder($placeholder('delivery_slot_capacity'))
-                    ->visible(fn (Get $get): bool => (bool) $get('../../delivery_enabled')),
-            ])
+                    ->placeholder(fn (Get $get): string => (string) (int) $get($general)),
+                range(1, 7),
+            ))
             ->columnSpanFull();
     }
 
@@ -259,17 +255,12 @@ class ShopSettingsPage extends Page
             ], $state[$schedule]));
         }
 
-        if (isset($state['slot_capacity_by_weekday'])) {
-            // A hidden delivery column is not submitted; keep what was set before delivery was switched off.
-            $saved = collect($settings->slotCapacityByWeekday())->keyBy('day');
+        foreach (FulfilmentType::cases() as $type) {
+            $key = "{$type->value}_slot_capacity_by_weekday";
 
-            $state['slot_capacity_by_weekday'] = array_values(array_map(fn (array $day): array => [
-                'day' => (int) $day['day'],
-                'pickup' => is_numeric($day['pickup'] ?? null) ? (int) $day['pickup'] : null,
-                'delivery' => array_key_exists('delivery', $day)
-                    ? (is_numeric($day['delivery']) ? (int) $day['delivery'] : null)
-                    : $saved->get((int) $day['day'])['delivery'] ?? null,
-            ], $state['slot_capacity_by_weekday']));
+            if (isset($state[$key])) {
+                $state[$key] = array_map(fn (mixed $capacity): ?int => is_numeric($capacity) ? (int) $capacity : null, (array) $state[$key]);
+            }
         }
 
         $settings->update($state);

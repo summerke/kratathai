@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FulfilmentType;
 use App\Filament\Pages\ShopSettingsPage;
-use App\Models\Setting;
 use App\Models\User;
 use App\Services\ShopSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,34 +14,23 @@ class ShopSettingsPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_owner_can_set_a_maximum_per_weekday(): void
+    public function test_pickup_and_delivery_each_get_their_own_maximum_per_weekday_and_last_time(): void
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]));
-
-        $page = Livewire::test(ShopSettingsPage::class);
-        $rows = $page->get('data.slot_capacity_by_weekday');
-        $saturdayKey = collect($rows)->search(fn (array $row): bool => (int) $row['day'] === 6);
-
-        $page->set("data.slot_capacity_by_weekday.{$saturdayKey}.pickup", '9')
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $byWeekday = collect(app(ShopSettings::class)->slotCapacityByWeekday())->keyBy('day');
-        $this->assertSame(9, $byWeekday[6]['pickup']);
-        $this->assertNull($byWeekday[5]['pickup']);
-    }
-
-    public function test_saving_with_delivery_off_keeps_the_delivery_maximum_per_weekday(): void
-    {
-        $this->actingAs(User::factory()->create(['is_admin' => true]));
-        Setting::put('delivery_enabled', false);
-        Setting::put('slot_capacity_by_weekday', [['day' => 6, 'pickup' => 9, 'delivery' => 4]]);
 
         Livewire::test(ShopSettingsPage::class)
+            ->set('data.pickup_slot_capacity_by_weekday.6', '9')
+            ->set('data.delivery_slot_capacity_by_weekday.6', '4')
+            ->set('data.last_slot_before_closing_minutes', '15')
+            ->set('data.delivery_last_slot_before_closing_minutes', '45')
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $saturday = collect(app(ShopSettings::class)->slotCapacityByWeekday())->firstWhere('day', 6);
-        $this->assertSame(['day' => 6, 'pickup' => 9, 'delivery' => 4], $saturday);
+        $settings = app(ShopSettings::class);
+        $this->assertSame(9, $settings->slotCapacityByWeekday(FulfilmentType::Pickup)[6]);
+        $this->assertNull($settings->slotCapacityByWeekday(FulfilmentType::Pickup)[5]);
+        $this->assertSame(4, $settings->slotCapacityByWeekday(FulfilmentType::Delivery)[6]);
+        $this->assertSame(15, $settings->lastSlotBeforeClosingMinutes(FulfilmentType::Pickup));
+        $this->assertSame(45, $settings->lastSlotBeforeClosingMinutes(FulfilmentType::Delivery));
     }
 }
