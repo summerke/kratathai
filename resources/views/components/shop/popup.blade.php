@@ -17,7 +17,7 @@
         x-show="open"
         x-cloak
         x-on:keydown.escape.window="close()"
-        class="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-6"
+        class="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="popup-title"
@@ -27,13 +27,13 @@
         <div
             x-show="open"
             x-transition:enter="transition duration-300 ease-out-soft"
-            x-transition:enter-start="translate-y-6 opacity-0 sm:translate-y-2 sm:scale-95"
-            x-transition:enter-end="translate-y-0 opacity-100 sm:scale-100"
+            x-transition:enter-start="translate-y-2 scale-95 opacity-0"
+            x-transition:enter-end="translate-y-0 scale-100 opacity-100"
             x-transition:leave="transition duration-150 ease-in"
             x-transition:leave-start="opacity-100"
-            x-transition:leave-end="translate-y-4 opacity-0"
+            x-transition:leave-end="scale-95 opacity-0"
             x-trap.noscroll="open"
-            class="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
+            class="relative flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-surface shadow-2xl"
         >
             <div class="h-1.5 shrink-0 bg-gradient-to-r from-brand-red via-gold to-brand-red" aria-hidden="true"></div>
 
@@ -46,7 +46,7 @@
                     <img src="{{ $popup->imageUrl() }}" alt="" class="aspect-[16/9] w-full object-cover">
                 @endif
 
-                <div class="px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 text-center sm:px-10">
+                <div class="px-6 pb-8 pt-8 text-center sm:px-10">
                     <x-shop.logo :shop-name="app(\App\Services\ShopSettings::class)->shopName()" class="mx-auto justify-center" />
                     <h2 id="popup-title" class="mt-5 font-display text-3xl font-bold text-accent text-balance sm:text-4xl">{{ $popup->title }}</h2>
                     <div class="ornament mx-auto mt-4 max-w-40" aria-hidden="true"></div>
