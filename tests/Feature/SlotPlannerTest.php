@@ -76,6 +76,27 @@ class SlotPlannerTest extends TestCase
         $this->assertSame('18:30', $this->planner()->selectableDays(FulfilmentType::Delivery)[0]['slots'][0]->time());
     }
 
+    public function test_up_to_the_same_day_deadline_a_later_pickup_time_can_still_be_ordered(): void
+    {
+        Setting::put('pickup_same_day_order_deadline', '17:00');
+        $this->travelTo(CarbonImmutable::parse(self::TUESDAY.' 17:00:59'));
+
+        $this->assertContains('18:00', $this->selectableTimes(self::TUESDAY, FulfilmentType::Pickup));
+    }
+
+    public function test_after_the_same_day_deadline_only_later_days_can_be_ordered_for_pickup(): void
+    {
+        Setting::put('pickup_same_day_order_deadline', '17:00');
+        $this->travelTo(CarbonImmutable::parse(self::TUESDAY.' 17:01'));
+
+        $days = $this->planner()->selectableDays(FulfilmentType::Pickup);
+
+        $this->assertSame('2026-12-16', $days[0]['date']->toDateString());
+        $this->assertSame('17:00', $days[0]['slots'][0]->time());
+        $this->assertTrue($this->planner()->find(self::TUESDAY, '18:00', FulfilmentType::Pickup)->isTooSoon);
+        $this->assertContains('18:00', $this->selectableTimes(self::TUESDAY, FulfilmentType::Delivery));
+    }
+
     public function test_a_full_slot_cannot_be_chosen(): void
     {
         Setting::put('pickup_slot_capacity', 2);

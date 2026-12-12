@@ -265,6 +265,7 @@ class CheckoutPage extends Component
             'paymentMethods' => $paymentMethods,
             'paysOnHandover' => PaymentMethod::from($this->paymentMethod)->isPaidOnHandover(),
             'type' => $type,
+            'sameDayOrderDeadline' => $settings->sameDayOrderDeadline($type),
             'days' => $days,
             'availableSlots' => $chosenDay['slots'] ?? [],
             'slotTimes' => array_map(fn (Slot $slot): string => $slot->time(), $chosenDay['slots'] ?? []),

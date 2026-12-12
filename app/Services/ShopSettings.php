@@ -39,6 +39,8 @@ class ShopSettings
         'delivery_preparation_minutes' => 45,
         'last_slot_before_closing_minutes' => 15,
         'delivery_last_slot_before_closing_minutes' => null,
+        'pickup_same_day_order_deadline' => null,
+        'delivery_same_day_order_deadline' => null,
         'order_days_ahead' => 2,
         'capacity_in_points' => false,
         'payment_hold_minutes' => 20,
@@ -205,6 +207,17 @@ class ShopSettings
         $minutes = $type === FulfilmentType::Delivery ? $this->get('delivery_last_slot_before_closing_minutes') : null;
 
         return max(0, (int) ($minutes ?? $this->get('last_slot_before_closing_minutes')));
+    }
+
+    /**
+     * Time of day ("H:i") up to and including which guests can order for that same day, or null without a deadline.
+     * Orders placed before it may still be for a later slot, e.g. ordered at 16:55 for 18:00.
+     */
+    public function sameDayOrderDeadline(FulfilmentType $type): ?string
+    {
+        $deadline = $this->get("{$type->value}_same_day_order_deadline");
+
+        return blank($deadline) ? null : substr((string) $deadline, 0, 5);
     }
 
     public function orderDaysAhead(): int

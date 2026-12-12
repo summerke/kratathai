@@ -17,6 +17,7 @@ use Carbon\CarbonInterface;
  *   (17:30, 18:00, ...), because the first ride needs food that is already cooked.
  * - No slot starts within the "last slot before closing" margin.
  * - A slot that starts sooner than the order lead time (separate for pickup and delivery) cannot be chosen.
+ * - After the same-day order deadline (e.g. 17:00) no slot of that day can be chosen any more.
  */
 class SlotPlanner
 {
@@ -96,8 +97,9 @@ class SlotPlanner
         $booked = $this->bookedWeights($dateString, $type);
         $earliest = CarbonImmutable::now()->addMinutes($this->settings->orderLeadMinutes($type));
         $capacity = $this->settings->slotCapacity($type, $date);
+        $isPastDeadline = $this->isPastSameDayOrderDeadline($date, $type);
 
-        return array_map(function (string $time) use ($dateString, $type, $overrides, $booked, $earliest, $capacity): Slot {
+        return array_map(function (string $time) use ($dateString, $type, $overrides, $booked, $earliest, $capacity, $isPastDeadline): Slot {
             $startsAt = CarbonImmutable::parse("{$dateString} {$time}");
             /** @var TimeSlot|null $override */
             $override = $overrides->get($time);
@@ -108,10 +110,26 @@ class SlotPlanner
                 capacity: $override?->capacity_override ?? $capacity,
                 booked: (int) ($booked[$time] ?? 0),
                 isClosed: (bool) $override?->is_closed,
-                isTooSoon: $startsAt->lt($earliest),
+                isTooSoon: $isPastDeadline || $startsAt->lt($earliest),
                 hasOverride: $override !== null && ($override->is_closed || $override->capacity_override !== null),
             );
         }, $times);
+    }
+
+    /**
+     * Whether ordering for this date has closed: the deadline includes its own minute, so 17:00 still counts.
+     */
+    public function isPastSameDayOrderDeadline(CarbonInterface $date, FulfilmentType $type): bool
+    {
+        $deadline = $this->settings->sameDayOrderDeadline($type);
+
+        if ($deadline === null) {
+            return false;
+        }
+
+        $closesAt = CarbonImmutable::parse($date->toDateString())->setTimeFromTimeString($deadline)->addMinute();
+
+        return CarbonImmutable::now()->gte($closesAt);
     }
 
     public function find(string $date, string $time, FulfilmentType $type): ?Slot

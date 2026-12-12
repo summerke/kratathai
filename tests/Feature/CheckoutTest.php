@@ -191,6 +191,27 @@ class CheckoutTest extends TestCase
         app(CheckoutService::class)->placeOrder(['customer_name' => 'Sam', 'customer_email' => 'sam@example.com'], self::TUESDAY, '18:00');
     }
 
+    public function test_a_pickup_order_for_today_is_refused_after_the_same_day_deadline(): void
+    {
+        Setting::put('pickup_same_day_order_deadline', '17:00');
+        $this->travelTo(CarbonImmutable::parse(self::TUESDAY.' 17:05'));
+        $this->cart()->add(Dish::factory()->create());
+        $this->cart()->choosePickup();
+
+        $this->expectExceptionMessage(__('This time slot is no longer available. Please choose another one.'));
+
+        app(CheckoutService::class)->placeOrder(['customer_name' => 'Sam', 'customer_email' => 'sam@example.com'], self::TUESDAY, '19:00');
+    }
+
+    public function test_checkout_tells_until_when_guests_can_order_for_today(): void
+    {
+        Setting::put('pickup_same_day_order_deadline', '17:00');
+        $this->cart()->add(Dish::factory()->create());
+        $this->cart()->choosePickup();
+
+        Livewire::test(CheckoutPage::class)->assertSee(__('You can order for today until :time.', ['time' => '17:00']));
+    }
+
     public function test_a_dish_sold_out_today_can_be_ordered_for_tomorrow_only(): void
     {
         $this->cart()->add(Dish::factory()->soldOutToday()->create(['name' => 'Tiramisu']));

@@ -6,6 +6,9 @@
         <div class="space-y-10 lg:col-span-7">
             <section aria-labelledby="slot-heading">
                 <h2 id="slot-heading" class="text-xl font-semibold">{{ $isDelivery ? __('When should we deliver?') : __('When will you pick up?') }}</h2>
+                @if ($sameDayOrderDeadline !== null)
+                    <p class="mt-1 text-sm text-subtle">{{ __('You can order for today until :time.', ['time' => $sameDayOrderDeadline]) }}</p>
+                @endif
 
                 @if ($days === [])
                     <p class="mt-4 rounded-2xl bg-accent-soft px-5 py-4">{{ __('There are no times available at the moment. Please try again later.') }}</p>
