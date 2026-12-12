@@ -29,6 +29,7 @@ class ShopSettings
         'pickup_slot_capacity' => 4,
         'delivery_slot_minutes' => 30,
         'delivery_slot_capacity' => 3,
+        'slot_capacity_by_weekday' => null,
         'preparation_minutes' => 30,
         'delivery_preparation_minutes' => 45,
         'last_slot_before_closing_minutes' => 15,
@@ -67,6 +68,7 @@ class ShopSettings
         $values = array_merge(self::DEFAULTS, array_intersect_key(Setting::allValues(), self::DEFAULTS));
         $values['opening_hours'] ??= OpeningHours::defaultDays();
         $values['kitchen_hours'] ??= $values['opening_hours'];
+        $values['slot_capacity_by_weekday'] = $this->slotCapacityByWeekday();
 
         return $values;
     }
@@ -127,11 +129,35 @@ class ShopSettings
     }
 
     /**
-     * Default maximum per slot, in orders or in kitchen points (see capacityInPoints()).
+     * Maximum per slot, in orders or in kitchen points (see capacityInPoints()).
+     *
+     * With a date, the maximum set for that weekday wins over the general one, so busier days can take more.
      */
-    public function slotCapacity(FulfilmentType $type): int
+    public function slotCapacity(FulfilmentType $type, ?CarbonInterface $date = null): int
     {
-        return max(0, (int) $this->get($type === FulfilmentType::Pickup ? 'pickup_slot_capacity' : 'delivery_slot_capacity'));
+        $weekdayCapacity = $date ? $this->slotCapacityByWeekday()[$date->isoWeekday() - 1][$type->value] : null;
+
+        return max(0, $weekdayCapacity ?? (int) $this->get($type === FulfilmentType::Pickup ? 'pickup_slot_capacity' : 'delivery_slot_capacity'));
+    }
+
+    /**
+     * One row per ISO weekday (Monday first); null means that day uses the general maximum.
+     *
+     * @return list<array{day: int, pickup: ?int, delivery: ?int}>
+     */
+    public function slotCapacityByWeekday(): array
+    {
+        $stored = collect((array) $this->get('slot_capacity_by_weekday'))->keyBy('day');
+
+        return array_map(function (int $day) use ($stored): array {
+            $row = (array) $stored->get($day, []);
+
+            return [
+                'day' => $day,
+                'pickup' => is_numeric($row['pickup'] ?? null) ? (int) $row['pickup'] : null,
+                'delivery' => is_numeric($row['delivery'] ?? null) ? (int) $row['delivery'] : null,
+            ];
+        }, range(1, 7));
     }
 
     /**

@@ -8,6 +8,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -18,6 +19,7 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -122,13 +124,14 @@ class ShopSettingsPage extends Page
                             ->label(__('Count capacity in kitchen points'))
                             ->helperText(__('Off: every order counts as 1. On: an order counts the kitchen points of its dishes, so a large order takes more room.'))
                             ->columnSpanFull(),
+                        self::capacityPerWeekday(),
                     ]),
                 Section::make(__('Pickup and delivery'))
                     ->icon(Heroicon::OutlinedTruck)
                     ->columns(2)
                     ->schema([
                         Toggle::make('pickup_enabled')->label(__('Pickup')),
-                        Toggle::make('delivery_enabled')->label(__('Delivery'))->helperText(__('Areas, minimum order and costs: Delivery zones.')),
+                        Toggle::make('delivery_enabled')->label(__('Delivery'))->live()->helperText(__('Areas, minimum order and costs: Delivery zones.')),
                     ]),
                 Section::make(__('Table reservations'))
                     ->icon(Heroicon::OutlinedCalendarDays)
@@ -167,6 +170,46 @@ class ShopSettingsPage extends Page
                             ->email(),
                     ]),
             ]);
+    }
+
+    /**
+     * Optional maximum per weekday, e.g. more orders on Saturday when more staff is working.
+     * An empty field keeps the general maximum above.
+     */
+    private static function capacityPerWeekday(): Repeater
+    {
+        $placeholder = fn (string $setting): \Closure => fn (Get $get): string => __('Default: :count', ['count' => (int) $get("../../{$setting}")]);
+
+        return Repeater::make('slot_capacity_by_weekday')
+            ->label(__('Maximum per weekday'))
+            ->helperText(__('Leave empty to use the maximum above. Single dates and times: Time slots.'))
+            ->addable(false)
+            ->deletable(false)
+            ->reorderable(false)
+            ->compact()
+            ->table(fn (Get $get): array => array_values(array_filter([
+                TableColumn::make(__('Day')),
+                TableColumn::make(__('Maximum per pickup slot')),
+                $get('delivery_enabled') ? TableColumn::make(__('Maximum per delivery moment')) : null,
+            ])))
+            ->schema([
+                Hidden::make('day'),
+                Text::make(fn (Get $get): string => ucfirst(now()->startOfWeek()->addDays(((int) $get('day')) - 1)->translatedFormat('l'))),
+                TextInput::make('pickup')
+                    ->hiddenLabel()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->placeholder($placeholder('pickup_slot_capacity')),
+                TextInput::make('delivery')
+                    ->hiddenLabel()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->placeholder($placeholder('delivery_slot_capacity'))
+                    ->visible(fn (Get $get): bool => (bool) $get('../../delivery_enabled')),
+            ])
+            ->columnSpanFull();
     }
 
     private static function weekSchedule(string $name): Repeater
@@ -214,6 +257,19 @@ class ShopSettingsPage extends Page
                 'opens' => isset($day['opens']) ? substr((string) $day['opens'], 0, 5) : null,
                 'closes' => isset($day['closes']) ? substr((string) $day['closes'], 0, 5) : null,
             ], $state[$schedule]));
+        }
+
+        if (isset($state['slot_capacity_by_weekday'])) {
+            // A hidden delivery column is not submitted; keep what was set before delivery was switched off.
+            $saved = collect($settings->slotCapacityByWeekday())->keyBy('day');
+
+            $state['slot_capacity_by_weekday'] = array_values(array_map(fn (array $day): array => [
+                'day' => (int) $day['day'],
+                'pickup' => is_numeric($day['pickup'] ?? null) ? (int) $day['pickup'] : null,
+                'delivery' => array_key_exists('delivery', $day)
+                    ? (is_numeric($day['delivery']) ? (int) $day['delivery'] : null)
+                    : $saved->get((int) $day['day'])['delivery'] ?? null,
+            ], $state['slot_capacity_by_weekday']));
         }
 
         $settings->update($state);

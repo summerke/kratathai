@@ -95,8 +95,9 @@ class SlotPlanner
         $overrides = TimeSlot::query()->whereDate('date', $dateString)->where('type', $type)->get()->keyBy('time');
         $booked = $this->bookedWeights($dateString, $type);
         $earliest = CarbonImmutable::now()->addMinutes($this->settings->orderLeadMinutes($type));
+        $capacity = $this->settings->slotCapacity($type, $date);
 
-        return array_map(function (string $time) use ($dateString, $type, $overrides, $booked, $earliest): Slot {
+        return array_map(function (string $time) use ($dateString, $type, $overrides, $booked, $earliest, $capacity): Slot {
             $startsAt = CarbonImmutable::parse("{$dateString} {$time}");
             /** @var TimeSlot|null $override */
             $override = $overrides->get($time);
@@ -104,7 +105,7 @@ class SlotPlanner
             return new Slot(
                 startsAt: $startsAt,
                 type: $type,
-                capacity: $override?->capacity_override ?? $this->settings->slotCapacity($type),
+                capacity: $override?->capacity_override ?? $capacity,
                 booked: (int) ($booked[$time] ?? 0),
                 isClosed: (bool) $override?->is_closed,
                 isTooSoon: $startsAt->lt($earliest),

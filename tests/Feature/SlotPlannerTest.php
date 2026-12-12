@@ -91,6 +91,20 @@ class SlotPlannerTest extends TestCase
         $this->assertTrue($this->planner()->find(self::TUESDAY, '18:00', FulfilmentType::Delivery)->canTake());
     }
 
+    public function test_a_weekday_can_take_more_orders_than_the_general_maximum(): void
+    {
+        $saturday = '2026-12-19';
+        Setting::put('pickup_slot_capacity', 5);
+        Setting::put('delivery_slot_capacity', 3);
+        Setting::put('slot_capacity_by_weekday', [['day' => 6, 'pickup' => 8, 'delivery' => null]]);
+        TimeSlot::create(['date' => $saturday, 'time' => '19:00', 'type' => FulfilmentType::Pickup, 'capacity_override' => 2]);
+
+        $this->assertSame(8, $this->planner()->find($saturday, '18:00', FulfilmentType::Pickup)->capacity);
+        $this->assertSame(3, $this->planner()->find($saturday, '18:00', FulfilmentType::Delivery)->capacity);
+        $this->assertSame(5, $this->planner()->find(self::TUESDAY, '18:00', FulfilmentType::Pickup)->capacity);
+        $this->assertSame(2, $this->planner()->find($saturday, '19:00', FulfilmentType::Pickup)->capacity);
+    }
+
     public function test_failed_expired_and_abandoned_payments_give_the_place_back(): void
     {
         Setting::put('payment_hold_minutes', 20);
