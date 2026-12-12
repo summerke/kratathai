@@ -47,9 +47,7 @@ class ShopSettings
         'tips_enabled' => false,
         'kitchen_hours_enabled' => false,
         'kitchen_hours' => null,
-        'holiday_mode_enabled' => false,
-        'holiday_message' => null,
-        'holiday_until' => null,
+        'holidays' => null,
         'holiday_accepts_orders' => false,
         'show_opening_hours' => true,
         'opening_hours' => null,
@@ -252,41 +250,83 @@ class ShopSettings
     }
 
     /**
-     * Holiday mode switches itself off after the "until" date has passed.
+     * Holiday periods, sorted by start date. Each closes the kitchen from and including its first day
+     * up to and including its last day; outside them the normal hours apply.
+     *
+     * @return list<array{starts_on: string, ends_on: string, message: ?string}>
+     */
+    public function holidays(): array
+    {
+        $holidays = [];
+
+        foreach ((array) $this->get('holidays') as $holiday) {
+            if (blank($holiday['starts_on'] ?? null) || blank($holiday['ends_on'] ?? null)) {
+                continue;
+            }
+
+            $holidays[] = [
+                'starts_on' => Carbon::parse($holiday['starts_on'])->toDateString(),
+                'ends_on' => Carbon::parse($holiday['ends_on'])->toDateString(),
+                'message' => filled($holiday['message'] ?? null) ? (string) $holiday['message'] : null,
+            ];
+        }
+
+        usort($holidays, fn (array $a, array $b): int => $a['starts_on'] <=> $b['starts_on']);
+
+        return $holidays;
+    }
+
+    /**
+     * The holiday period that covers this date (default today), if any.
+     *
+     * @return array{starts_on: string, ends_on: string, message: ?string}|null
+     */
+    public function holidayOn(?CarbonInterface $date = null): ?array
+    {
+        $day = ($date ?? now())->toDateString();
+
+        foreach ($this->holidays() as $holiday) {
+            if ($holiday['starts_on'] <= $day && $day <= $holiday['ends_on']) {
+                return $holiday;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether today falls in a holiday period: the website then shows the holiday notice.
      */
     public function holidayModeActive(): bool
     {
-        if (! $this->get('holiday_mode_enabled')) {
-            return false;
-        }
-
-        $until = $this->holidayUntil();
-
-        return $until === null || now()->startOfDay()->lte($until);
+        return $this->holidayOn() !== null;
     }
 
+    /**
+     * Last closed day of the current holiday.
+     */
     public function holidayUntil(): ?Carbon
     {
-        $until = $this->get('holiday_until');
+        $holiday = $this->holidayOn();
 
-        return $until ? Carbon::parse($until)->startOfDay() : null;
+        return $holiday === null ? null : Carbon::parse($holiday['ends_on'])->startOfDay();
     }
 
     public function holidayMessage(): string
     {
-        $message = $this->get('holiday_message');
+        $holiday = $this->holidayOn();
 
-        if (filled($message)) {
-            return (string) $message;
+        if (filled($holiday['message'] ?? null)) {
+            return (string) $holiday['message'];
         }
 
-        return $this->holidayUntil()
-            ? __('We are closed until :date.', ['date' => $this->holidayUntil()->translatedFormat('j F')])
+        return $holiday !== null
+            ? __('We are closed until :date.', ['date' => Carbon::parse($holiday['ends_on'])->translatedFormat('j F')])
             : __('We are closed for now.');
     }
 
     /**
-     * During holiday mode the owner chooses whether guests can still order for a date after the holiday.
+     * During a holiday the owner chooses whether guests can still order for a date after it.
      */
     public function acceptsOrders(): bool
     {
@@ -294,17 +334,11 @@ class ShopSettings
     }
 
     /**
-     * Whether the restaurant is closed for holiday on this date.
+     * Whether the restaurant is closed for holiday on this date, also for a holiday that has not started yet.
      */
     public function isHolidayOn(CarbonInterface $date): bool
     {
-        if (! $this->holidayModeActive()) {
-            return false;
-        }
-
-        $until = $this->holidayUntil();
-
-        return $until === null || $date->toDateString() <= $until->toDateString();
+        return $this->holidayOn($date) !== null;
     }
 
     public function reservationsEnabled(): bool

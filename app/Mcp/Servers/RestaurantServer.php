@@ -29,7 +29,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Look things up before changing them: dish and option group ids with list_menu, slot times with list_slots,
       order numbers with list_orders. Never guess ids.
     - Before every write (save_dish, set_dish_availability, manage_promotions with save, set_slot_capacity, set_opening_hours with a change,
-      update_order_status, set_holiday_mode on/off), summarise what you are going to change and ask for confirmation.
+      update_order_status, set_holiday_mode add/remove), summarise what you are going to change and ask for confirmation.
     - Prices are in euros including VAT: 9% for food and soft drinks, 21% for alcohol.
     - Promotions (manage_promotions) give dishes another price for a period; it applies to orders for slots in that period.
     - "Sold out today" switches back by itself tomorrow; is_active=false takes a dish off the menu.

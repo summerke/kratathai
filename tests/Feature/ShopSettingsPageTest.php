@@ -33,4 +33,32 @@ class ShopSettingsPageTest extends TestCase
         $this->assertSame(15, $settings->lastSlotBeforeClosingMinutes(FulfilmentType::Pickup));
         $this->assertSame(45, $settings->lastSlotBeforeClosingMinutes(FulfilmentType::Delivery));
     }
+
+    public function test_several_holidays_can_be_planned_ahead(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        Livewire::test(ShopSettingsPage::class)
+            ->set('data.holidays', [
+                'b' => ['starts_on' => '2027-07-20', 'ends_on' => '2027-08-10', 'message' => ''],
+                'a' => ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'message' => 'Wij zijn op vakantie.'],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([
+            ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'message' => 'Wij zijn op vakantie.'],
+            ['starts_on' => '2027-07-20', 'ends_on' => '2027-08-10', 'message' => null],
+        ], app(ShopSettings::class)->holidays());
+    }
+
+    public function test_a_holiday_can_not_end_before_it_starts(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        Livewire::test(ShopSettingsPage::class)
+            ->set('data.holidays', ['a' => ['starts_on' => '2027-02-03', 'ends_on' => '2027-01-01', 'message' => '']])
+            ->call('save')
+            ->assertHasFormErrors(['holidays.a.ends_on']);
+    }
 }

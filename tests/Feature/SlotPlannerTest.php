@@ -9,6 +9,7 @@ use App\Models\OpeningException;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Models\TimeSlot;
+use App\Services\ShopSettings;
 use App\Services\SlotPlanner;
 use App\Support\Slot;
 use Carbon\CarbonImmutable;
@@ -209,14 +210,44 @@ class SlotPlannerTest extends TestCase
         $this->assertSame(['2026-12-14', '2026-12-15', '2026-12-16'], $dates);
     }
 
-    public function test_there_are_no_slots_during_holiday_mode(): void
+    public function test_there_are_no_slots_during_a_holiday(): void
     {
-        Setting::put('holiday_mode_enabled', true);
-        Setting::put('holiday_until', self::TUESDAY);
+        Setting::put('holidays', [['starts_on' => '2026-12-10', 'ends_on' => self::TUESDAY, 'message' => null]]);
 
         $dates = array_map(fn (array $day): string => $day['date']->toDateString(), $this->planner()->selectableDays(FulfilmentType::Pickup));
 
         $this->assertSame(['2026-12-16'], $dates);
+    }
+
+    public function test_a_planned_holiday_only_closes_its_own_days(): void
+    {
+        Setting::put('holidays', [
+            ['starts_on' => '2026-12-16', 'ends_on' => '2026-12-16', 'message' => null],
+            ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'message' => null],
+        ]);
+
+        $dates = array_map(fn (array $day): string => $day['date']->toDateString(), $this->planner()->selectableDays(FulfilmentType::Pickup));
+
+        $this->assertSame(['2026-12-14', '2026-12-15'], $dates);
+        $this->assertFalse(app(ShopSettings::class)->holidayModeActive());
+        $this->assertTrue(app(ShopSettings::class)->isHolidayOn(CarbonImmutable::parse('2027-02-03')));
+        $this->assertFalse(app(ShopSettings::class)->isHolidayOn(CarbonImmutable::parse('2027-02-04')));
+    }
+
+    public function test_each_holiday_shows_its_own_message_while_it_runs(): void
+    {
+        Setting::put('holidays', [
+            ['starts_on' => '2026-12-14', 'ends_on' => '2026-12-15', 'message' => 'Kerstpauze'],
+            ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'message' => null],
+        ]);
+        $settings = app(ShopSettings::class);
+
+        $this->assertSame('Kerstpauze', $settings->holidayMessage());
+
+        $this->travelTo(CarbonImmutable::parse('2027-01-10 12:00'));
+
+        $this->assertSame(__('We are closed until :date.', ['date' => '3 februari']), $settings->holidayMessage());
+        $this->assertSame('2027-02-03', $settings->holidayUntil()->toDateString());
     }
 
     private function planner(): SlotPlanner

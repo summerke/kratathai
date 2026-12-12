@@ -26,6 +26,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 use UnitEnum;
 
 /**
@@ -69,29 +70,33 @@ class ShopSettingsPage extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make(__('Holiday mode'))
-                    ->description(__('Shows a notice on every page and closes the kitchen until the date you choose.'))
+                Section::make(__('Holidays'))
+                    ->description(__('During a holiday the kitchen is closed and every page shows a notice. Plan them ahead: each one starts and ends by itself.'))
                     ->icon(Heroicon::OutlinedSun)
-                    ->columns(2)
                     ->schema([
-                        Toggle::make('holiday_mode_enabled')
-                            ->label(__('Holiday mode on'))
-                            ->live()
-                            ->columnSpanFull(),
-                        DatePicker::make('holiday_until')
-                            ->label(__('Until and including'))
-                            ->helperText(__('Switches off automatically after this date. Leave empty to switch off by hand.'))
-                            ->visible(fn (Get $get): bool => (bool) $get('holiday_mode_enabled')),
+                        Repeater::make('holidays')
+                            ->hiddenLabel()
+                            ->defaultItems(0)
+                            ->reorderable(false)
+                            ->collapsible()
+                            ->columns(2)
+                            ->addActionLabel(__('Add holiday'))
+                            ->itemLabel(fn (array $state): ?string => filled($state['starts_on'] ?? null) && filled($state['ends_on'] ?? null)
+                                ? Carbon::parse($state['starts_on'])->translatedFormat('j F Y').' – '.Carbon::parse($state['ends_on'])->translatedFormat('j F Y')
+                                : null)
+                            ->schema([
+                                DatePicker::make('starts_on')->label(__('From and including'))->required(),
+                                DatePicker::make('ends_on')->label(__('Until and including'))->required()->afterOrEqual('starts_on'),
+                                Textarea::make('message')
+                                    ->label(__('Message'))
+                                    ->placeholder(__('e.g. We are closed until 14 August.'))
+                                    ->helperText(__('Leave empty for "We are closed until …".'))
+                                    ->rows(2)
+                                    ->columnSpanFull(),
+                            ]),
                         Toggle::make('holiday_accepts_orders')
                             ->label(__('Accept orders for after the holiday'))
-                            ->inline(false)
-                            ->visible(fn (Get $get): bool => (bool) $get('holiday_mode_enabled')),
-                        Textarea::make('holiday_message')
-                            ->label(__('Message'))
-                            ->placeholder(__('e.g. We are closed until 14 August.'))
-                            ->rows(2)
-                            ->columnSpanFull()
-                            ->visible(fn (Get $get): bool => (bool) $get('holiday_mode_enabled')),
+                            ->helperText(__('Off: during a holiday guests cannot order at all.')),
                     ]),
                 Section::make(__('Opening hours'))
                     ->description(__('Shown on the website. Time slots follow these hours, unless you set separate kitchen hours. Single dates: Exception days.'))
@@ -258,6 +263,14 @@ class ShopSettingsPage extends Page
                 'opens' => isset($day['opens']) ? substr((string) $day['opens'], 0, 5) : null,
                 'closes' => isset($day['closes']) ? substr((string) $day['closes'], 0, 5) : null,
             ], $state[$schedule]));
+        }
+
+        if (isset($state['holidays'])) {
+            $state['holidays'] = array_values(array_map(fn (array $holiday): array => [
+                'starts_on' => (string) $holiday['starts_on'],
+                'ends_on' => (string) $holiday['ends_on'],
+                'message' => filled($holiday['message'] ?? null) ? (string) $holiday['message'] : null,
+            ], (array) $state['holidays']));
         }
 
         foreach (FulfilmentType::cases() as $type) {

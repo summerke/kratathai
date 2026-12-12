@@ -158,13 +158,20 @@ class RestaurantServerTest extends TestCase
         RestaurantServer::actingAs($this->admin())->tool(UpdateOrderStatus::class, ['number' => $unpaid->number, 'status' => 'next'])->assertHasErrors();
     }
 
-    public function test_holiday_mode_can_be_switched_on(): void
+    public function test_a_holiday_can_be_planned_and_removed(): void
     {
-        RestaurantServer::actingAs($this->admin())->tool(SetHolidayMode::class, ['action' => 'on', 'until' => '2026-12-20', 'message' => 'Even dicht'])->assertOk();
+        $admin = $this->admin();
 
-        $this->assertTrue(app(ShopSettings::class)->holidayModeActive());
-        $this->assertTrue(app(ShopSettings::class)->isHolidayOn(CarbonImmutable::parse('2026-12-20')));
-        $this->assertFalse(app(ShopSettings::class)->isHolidayOn(CarbonImmutable::parse('2026-12-21')));
+        RestaurantServer::actingAs($admin)->tool(SetHolidayMode::class, ['action' => 'add', 'starts_on' => '2026-12-24', 'ends_on' => '2026-12-27', 'message' => 'Even dicht'])->assertOk();
+
+        $settings = app(ShopSettings::class);
+        $this->assertSame([['starts_on' => '2026-12-24', 'ends_on' => '2026-12-27', 'message' => 'Even dicht']], $settings->holidays());
+        $this->assertTrue($settings->isHolidayOn(CarbonImmutable::parse('2026-12-27')));
+        $this->assertFalse($settings->isHolidayOn(CarbonImmutable::parse('2026-12-28')));
+
+        RestaurantServer::actingAs($admin)->tool(SetHolidayMode::class, ['action' => 'remove', 'starts_on' => '2026-12-24'])->assertOk();
+
+        $this->assertSame([], $settings->holidays());
     }
 
     private function admin(): User
