@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\FulfilmentType;
 use App\Enums\OrderStatus;
+use App\Filament\Pages\KitchenDisplay;
 use App\Filament\Pages\KitchenScreen;
 use App\Filament\Pages\SlotsPage;
 use App\Mail\OrderOutForDelivery;
@@ -45,6 +46,24 @@ class KitchenScreenTest extends TestCase
             ->assertSee('zonder ui')
             ->assertDontSee('Still paying')
             ->assertDontSee('Tomorrow');
+    }
+
+    public function test_the_buttons_say_what_the_kitchen_does_next_not_the_status(): void
+    {
+        Order::factory()->paid()->inSlot('2026-12-15', '18:00')->create(['status' => OrderStatus::ReadyForPickup]);
+        Order::factory()->paid()->delivery()->inSlot('2026-12-15', '18:30', FulfilmentType::Delivery)->create(['status' => OrderStatus::InKitchen]);
+
+        Livewire::test(KitchenScreen::class)
+            ->assertSeeInOrder([OrderStatus::ReadyForPickup->getLabel(), __('Mark as picked up')])
+            ->assertSeeInOrder([OrderStatus::InKitchen->getLabel(), __('Hand to the driver')]);
+    }
+
+    public function test_the_kitchen_screen_opens_on_its_own_page_without_the_admin_menu(): void
+    {
+        Order::factory()->paid()->inSlot('2026-12-15', '18:00')->create(['customer_name' => 'Familie Jansen']);
+
+        $this->get(KitchenScreen::getUrl())->assertOk()->assertSee(KitchenDisplay::getUrl())->assertSee('fi-sidebar', false);
+        $this->get(KitchenDisplay::getUrl())->assertOk()->assertSee('Familie Jansen')->assertDontSee('fi-sidebar', false);
     }
 
     public function test_a_new_paid_order_plays_the_sound_once(): void

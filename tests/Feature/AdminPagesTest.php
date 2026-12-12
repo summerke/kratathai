@@ -28,7 +28,7 @@ class AdminPagesTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
 
         foreach ([
-            '/admin', '/admin/kitchen', '/admin/slots', '/admin/settings',
+            '/admin', '/admin/kitchen', '/admin/kitchen/display', '/admin/slots', '/admin/settings',
             '/admin/orders', "/admin/orders/{$order->ulid}",
             '/admin/dishes', '/admin/dishes/create', "/admin/dishes/{$dish->id}/edit",
             '/admin/categories', '/admin/categories/create',

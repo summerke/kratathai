@@ -44,6 +44,21 @@ enum OrderStatus: string implements HasColor, HasLabel
     }
 
     /**
+     * Text for the button that moves an order into this status, e.g. on the kitchen screen.
+     * Worded as what the staff does, so a button is not mistaken for the order's current status.
+     */
+    public function actionLabel(FulfilmentType $type): string
+    {
+        return match ($this) {
+            self::InKitchen => __('Start preparing'),
+            self::ReadyForPickup => __('Mark ready for pickup'),
+            self::OutForDelivery => __('Hand to the driver'),
+            self::Completed => $type === FulfilmentType::Delivery ? __('Mark as delivered') : __('Mark as picked up'),
+            default => $this->getLabel(),
+        };
+    }
+
+    /**
      * The step after this one, or null at the end of the flow.
      */
     public function next(FulfilmentType $type): ?self

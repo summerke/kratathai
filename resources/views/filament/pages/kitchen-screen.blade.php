@@ -25,6 +25,9 @@
         .ks-note { display: block; font-size: 1rem; font-weight: 700; color: #b91c1c; }
         .ks-remark { font-size: 1rem; padding: .5rem .75rem; border-radius: .5rem; background: #fef3c7; color: #78350f; margin-bottom: .75rem; }
         .ks-empty { text-align: center; padding: 4rem 1rem; font-size: 1.25rem; opacity: .6; }
+        @if ($this instanceof \App\Filament\Pages\KitchenDisplay)
+            .fi-page { padding: 1.5rem; }
+        @endif
         @keyframes ks-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } 50% { box-shadow: 0 0 0 6px rgba(220,38,38,.25); } }
     </style>
 
@@ -112,8 +115,8 @@
                                     <p class="ks-remark">{{ $order->notes }}</p>
                                 @endif
                                 @if ($next = $order->status->next($order->fulfilment_type))
-                                    <x-filament::button wire:click="advance({{ $order->id }})" size="xl" :color="$next === OrderStatus::Completed ? 'gray' : 'primary'" style="width:100%">
-                                        {{ $next->getLabel() }}
+                                    <x-filament::button wire:click="advance({{ $order->id }})" size="xl" :color="$next === OrderStatus::Completed ? 'success' : 'primary'" icon="heroicon-m-arrow-right" icon-position="after" style="width:100%">
+                                        {{ $next->actionLabel($order->fulfilment_type) }}
                                     </x-filament::button>
                                 @endif
                             </article>

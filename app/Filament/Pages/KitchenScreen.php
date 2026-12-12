@@ -8,6 +8,7 @@ use App\Exceptions\ShopException;
 use App\Models\Order;
 use App\Services\OrderFulfilment;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
@@ -60,6 +61,21 @@ class KitchenScreen extends Page
     public function getTitle(): string
     {
         return __('Kitchen screen');
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('openDisplay')
+                ->label(__('Open as separate screen'))
+                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->color('gray')
+                ->url(KitchenDisplay::getUrl())
+                ->openUrlInNewTab(),
+        ];
     }
 
     public function getMaxContentWidth(): Width
