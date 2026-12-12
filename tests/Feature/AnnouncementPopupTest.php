@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Announcement;
+use App\Models\Setting;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -50,5 +52,35 @@ class AnnouncementPopupTest extends TestCase
             ->assertDontSee('Uitgezet')
             ->assertDontSee('Verlopen')
             ->assertDontSee('Nog niet');
+    }
+
+    public function test_a_planned_holiday_shows_its_own_popup_with_the_day_the_restaurant_opens_again(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-20 12:00'));
+        // Open Wednesday to Sunday, so after a holiday ending on Sunday 3 January it opens again on Wednesday 6 January.
+        Setting::put('opening_hours', array_map(fn (int $day): array => ['day' => $day, 'is_open' => $day >= 3, 'opens' => '17:00', 'closes' => '21:00'], range(1, 7)));
+        Setting::put('holidays', [['starts_on' => '2026-12-28', 'ends_on' => '2027-01-03', 'message' => null]]);
+        Announcement::factory()->popup()->create(['title' => 'Handgemaakte popup']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee(__('Holiday'))
+            ->assertSee(__(':shop is closed from :start until and including :end.', ['shop' => 'Krata Thai', 'start' => '28 december', 'end' => '3 januari 2027']))
+            ->assertSee(__('We are open again on :date.', ['date' => 'woensdag 6 januari 2027']))
+            ->assertDontSee('Handgemaakte popup');
+    }
+
+    public function test_the_holiday_popup_starts_on_its_announce_date_and_ends_with_the_holiday(): void
+    {
+        Setting::put('holidays', [['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'announce_from' => '2026-12-15', 'message' => 'Fijne feestdagen!']]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 12:00'));
+        $this->get(route('home'))->assertOk()->assertDontSee('popup-title', false);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 12:00'));
+        $this->get(route('home'))->assertOk()->assertSee('popup-title', false)->assertSee('Fijne feestdagen!');
+
+        $this->travelTo(CarbonImmutable::parse('2027-02-04 12:00'));
+        $this->get(route('home'))->assertOk()->assertDontSee('popup-title', false);
     }
 }

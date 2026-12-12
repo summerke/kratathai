@@ -165,7 +165,7 @@ class RestaurantServerTest extends TestCase
         RestaurantServer::actingAs($admin)->tool(SetHolidayMode::class, ['action' => 'add', 'starts_on' => '2026-12-24', 'ends_on' => '2026-12-27', 'message' => 'Even dicht'])->assertOk();
 
         $settings = app(ShopSettings::class);
-        $this->assertSame([['starts_on' => '2026-12-24', 'ends_on' => '2026-12-27', 'message' => 'Even dicht']], $settings->holidays());
+        $this->assertSame([['starts_on' => '2026-12-24', 'ends_on' => '2026-12-27', 'announce_from' => '2026-12-10', 'message' => 'Even dicht']], $settings->holidays());
         $this->assertTrue($settings->isHolidayOn(CarbonImmutable::parse('2026-12-27')));
         $this->assertFalse($settings->isHolidayOn(CarbonImmutable::parse('2026-12-28')));
 

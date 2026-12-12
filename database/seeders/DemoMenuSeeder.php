@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\Allergen;
-use App\Enums\AnnouncementDisplay;
 use App\Enums\AnnouncementType;
 use App\Enums\DishLabel;
 use App\Models\Announcement;
@@ -54,6 +53,7 @@ class DemoMenuSeeder extends Seeder
             'pickup_cash_enabled' => true,
             'pickup_card_enabled' => true,
             'delivery_card_enabled' => true,
+            'holidays' => [['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'announce_from' => '2026-12-01', 'message' => null]],
             'delivery_enabled' => false,
             'pickup_slot_minutes' => 15,
             'pickup_slot_capacity' => 5,
@@ -159,15 +159,6 @@ class DemoMenuSeeder extends Seeder
             'type' => AnnouncementType::Success,
             'is_active' => true,
             'is_dismissible' => true,
-        ]);
-
-        Announcement::create([
-            'title' => 'Vakantie',
-            'body' => "Krata Thai is van 1 januari t/m 3 februari 2027 gesloten.\nWij zijn weer open op 4 februari 2027.\n\nTot dan!\nKrata Thai team",
-            'type' => AnnouncementType::Info,
-            'display' => AnnouncementDisplay::Popup,
-            'is_active' => true,
-            'ends_at' => '2027-02-04 00:00:00',
         ]);
 
         $this->call(MenuCardSeeder::class);

@@ -40,15 +40,15 @@ class ShopSettingsPageTest extends TestCase
 
         Livewire::test(ShopSettingsPage::class)
             ->set('data.holidays', [
-                'b' => ['starts_on' => '2027-07-20', 'ends_on' => '2027-08-10', 'message' => ''],
-                'a' => ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'message' => 'Wij zijn op vakantie.'],
+                'b' => ['starts_on' => '2027-07-20', 'ends_on' => '2027-08-10', 'announce_from' => null, 'message' => ''],
+                'a' => ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'announce_from' => '2026-12-01', 'message' => 'Wij zijn op vakantie.'],
             ])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame([
-            ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'message' => 'Wij zijn op vakantie.'],
-            ['starts_on' => '2027-07-20', 'ends_on' => '2027-08-10', 'message' => null],
+            ['starts_on' => '2027-01-01', 'ends_on' => '2027-02-03', 'announce_from' => '2026-12-01', 'message' => 'Wij zijn op vakantie.'],
+            ['starts_on' => '2027-07-20', 'ends_on' => '2027-08-10', 'announce_from' => '2027-07-06', 'message' => null],
         ], app(ShopSettings::class)->holidays());
     }
 

@@ -1,5 +1,6 @@
 @php
-    $popup = \App\Models\Announcement::query()
+    // A planned holiday goes before the popups the owner made by hand.
+    $popup = app(\App\Services\HolidayPopup::class)->current() ?? \App\Models\Announcement::query()
         ->visible()
         ->displayedAs(\App\Enums\AnnouncementDisplay::Popup)
         ->orderBy('sort_order')

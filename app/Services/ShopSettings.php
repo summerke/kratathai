@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  */
 class ShopSettings
 {
+    public const int HOLIDAY_POPUP_DAYS_BEFORE = 14;
+
     /**
      * @var array<string, mixed>
      */
@@ -253,7 +255,9 @@ class ShopSettings
      * Holiday periods, sorted by start date. Each closes the kitchen from and including its first day
      * up to and including its last day; outside them the normal hours apply.
      *
-     * @return list<array{starts_on: string, ends_on: string, message: ?string}>
+     * The popup announces a holiday from announce_from, or HOLIDAY_POPUP_DAYS_BEFORE days ahead when that is empty.
+     *
+     * @return list<array{starts_on: string, ends_on: string, announce_from: string, message: ?string}>
      */
     public function holidays(): array
     {
@@ -264,9 +268,14 @@ class ShopSettings
                 continue;
             }
 
+            $startsOn = Carbon::parse($holiday['starts_on']);
+
             $holidays[] = [
-                'starts_on' => Carbon::parse($holiday['starts_on'])->toDateString(),
+                'starts_on' => $startsOn->toDateString(),
                 'ends_on' => Carbon::parse($holiday['ends_on'])->toDateString(),
+                'announce_from' => filled($holiday['announce_from'] ?? null)
+                    ? Carbon::parse($holiday['announce_from'])->toDateString()
+                    : $startsOn->copy()->subDays(self::HOLIDAY_POPUP_DAYS_BEFORE)->toDateString(),
                 'message' => filled($holiday['message'] ?? null) ? (string) $holiday['message'] : null,
             ];
         }
@@ -279,7 +288,7 @@ class ShopSettings
     /**
      * The holiday period that covers this date (default today), if any.
      *
-     * @return array{starts_on: string, ends_on: string, message: ?string}|null
+     * @return array{starts_on: string, ends_on: string, announce_from: string, message: ?string}|null
      */
     public function holidayOn(?CarbonInterface $date = null): ?array
     {
@@ -287,6 +296,24 @@ class ShopSettings
 
         foreach ($this->holidays() as $holiday) {
             if ($holiday['starts_on'] <= $day && $day <= $holiday['ends_on']) {
+                return $holiday;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The holiday the popup announces today: the first one that is running or whose announcement has started.
+     *
+     * @return array{starts_on: string, ends_on: string, announce_from: string, message: ?string}|null
+     */
+    public function announcedHoliday(): ?array
+    {
+        $today = now()->toDateString();
+
+        foreach ($this->holidays() as $holiday) {
+            if ($holiday['announce_from'] <= $today && $today <= $holiday['ends_on']) {
                 return $holiday;
             }
         }

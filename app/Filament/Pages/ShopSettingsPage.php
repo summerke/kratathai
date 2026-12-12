@@ -87,10 +87,14 @@ class ShopSettingsPage extends Page
                             ->schema([
                                 DatePicker::make('starts_on')->label(__('From and including'))->required(),
                                 DatePicker::make('ends_on')->label(__('Until and including'))->required()->afterOrEqual('starts_on'),
+                                DatePicker::make('announce_from')
+                                    ->label(__('Show the popup from'))
+                                    ->helperText(__('Visitors see a popup with the dates and the day you open again. Leave empty for :days days before.', ['days' => ShopSettings::HOLIDAY_POPUP_DAYS_BEFORE]))
+                                    ->beforeOrEqual('starts_on'),
                                 Textarea::make('message')
                                     ->label(__('Message'))
                                     ->placeholder(__('e.g. We are closed until 14 August.'))
-                                    ->helperText(__('Leave empty for "We are closed until …".'))
+                                    ->helperText(__('Shown in the bar during the holiday and in the popup. Leave empty for "We are closed until …".'))
                                     ->rows(2)
                                     ->columnSpanFull(),
                             ]),
@@ -269,6 +273,7 @@ class ShopSettingsPage extends Page
             $state['holidays'] = array_values(array_map(fn (array $holiday): array => [
                 'starts_on' => (string) $holiday['starts_on'],
                 'ends_on' => (string) $holiday['ends_on'],
+                'announce_from' => filled($holiday['announce_from'] ?? null) ? (string) $holiday['announce_from'] : null,
                 'message' => filled($holiday['message'] ?? null) ? (string) $holiday['message'] : null,
             ], (array) $state['holidays']));
         }
