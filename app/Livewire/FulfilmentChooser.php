@@ -66,6 +66,7 @@ class FulfilmentChooser extends Component
             'chosenType' => $cart->fulfilmentType(),
             'zone' => $cart->deliveryZone(),
             'pickupAddress' => $settings->get('address'),
+            'pickupDeadline' => $settings->sameDayOrderDeadline(FulfilmentType::Pickup),
         ]);
     }
 }

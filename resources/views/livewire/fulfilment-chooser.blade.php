@@ -14,6 +14,9 @@
     @if ($type === 'pickup' && $chosenType === FulfilmentType::Pickup)
         <p class="mt-3 text-sm text-subtle">
             {{ __('You pick up your order at the time you choose.') }}
+            @if ($pickupDeadline)
+                <span class="mt-1 block font-semibold text-ink">{{ __('Order before :time to pick up today.', ['time' => $pickupDeadline]) }}</span>
+            @endif
             @if ($pickupAddress)
                 <span class="mt-1 block whitespace-pre-line text-ink">{{ $pickupAddress }}</span>
             @endif

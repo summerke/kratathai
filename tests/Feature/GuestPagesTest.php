@@ -109,6 +109,9 @@ class GuestPagesTest extends TestCase
         }
 
         $this->get(route('cart'))->assertSee(__('Pickup'))->assertDontSee(__('Pickup or delivery?'));
+
+        Setting::put('pickup_same_day_order_deadline', '17:00');
+        $this->get(route('cart'))->assertSee(__('Order before :time to pick up today.', ['time' => '17:00']));
     }
 
     public function test_with_delivery_the_guest_chooses_between_pickup_and_delivery(): void

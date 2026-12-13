@@ -419,6 +419,7 @@
     "Order :number has not been paid yet.": "Bestelling :number is nog niet betaald.",
     "Order :number: :status": "Bestelling :number: :status",
     "Order ahead": "Vooruit bestellen",
+    "Order before :time to pick up today.": "Voor vandaag afhalen? Bestel dan uiterlijk om :time uur.",
     "Order cancelled": "Bestelling geannuleerd",
     "Order delivery at least": "Bezorgen bestellen tot",
     "Order for pickup": "Bestellen om af te halen",
