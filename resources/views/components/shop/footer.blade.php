@@ -18,7 +18,7 @@
             <h2 class="font-display text-lg font-bold text-gold">{{ __('Contact') }}</h2>
             <ul class="mt-3 text-sm text-subtle" role="list">
                 @if ($address = $settings->get('address'))
-                    <li class="whitespace-pre-line py-1">{{ $address }}</li>
+                    <li class="whitespace-pre-line py-1 leading-6">{{ $address }}</li>
                 @endif
                 @if ($phone = $settings->get('contact_phone'))
                     <li><a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="inline-flex min-h-8 items-center hover:underline">{{ $phone }}</a></li>
@@ -32,9 +32,9 @@
         @if ($settings->showOpeningHours())
             <div>
                 <h2 class="font-display text-lg font-bold text-gold">{{ __('Opening hours') }}</h2>
-                <dl class="mt-3 space-y-1 text-sm text-subtle">
+                <dl class="mt-3 text-sm text-subtle">
                     @foreach ($settings->openingHours()->rows() as $row)
-                        <div @class(['flex justify-between gap-4', 'font-semibold text-cream' => $row['is_today']])>
+                        <div @class(['flex min-h-8 items-center justify-between gap-4', 'font-semibold text-cream' => $row['is_today']])>
                             <dt class="capitalize">{{ $row['label'] }}</dt>
                             <dd class="tabular-nums">{{ $row['hours'] }}</dd>
                         </div>
