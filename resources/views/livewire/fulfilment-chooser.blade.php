@@ -1,6 +1,6 @@
 @php use App\Enums\FulfilmentType; use App\Support\Money; @endphp
 <section class="card p-5" aria-labelledby="fulfilment-heading">
-    <h2 id="fulfilment-heading" class="font-semibold">{{ __('Pickup or delivery?') }}</h2>
+    <h2 id="fulfilment-heading" class="font-semibold">{{ count($enabledTypes) > 1 ? __('Pickup or delivery?') : __('Pickup') }}</h2>
 
     @if (count($enabledTypes) > 1)
         <div class="mt-3 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="radiogroup">

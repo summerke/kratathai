@@ -12,9 +12,9 @@
             <div class="pointer-events-none absolute -bottom-28 right-24 -z-10 hidden size-56 rounded-full bg-basil/70 sm:block" aria-hidden="true"></div>
             <div class="pointer-events-none absolute right-40 top-16 -z-10 hidden size-10 rounded-full bg-cream/90 lg:block" aria-hidden="true"></div>
 
-            <p class="text-sm font-semibold uppercase tracking-[0.2em] text-accent-soft/80">{{ __('Pickup & delivery') }}</p>
+            <p class="text-sm font-semibold uppercase tracking-[0.2em] text-accent-soft/80">{{ $settings->fulfilmentEnabled(\App\Enums\FulfilmentType::Delivery) ? __('Pickup & delivery') : __('Order & pickup') }}</p>
             <h1 class="mt-4 max-w-3xl text-5xl leading-[0.95] font-bold sm:text-7xl">{{ $settings->shopName() }}</h1>
-            <p class="mt-5 max-w-xl text-lg text-cream/80">{{ $settings->get('shop_tagline') ?? __('Order online for pickup or delivery.') }}</p>
+            <p class="mt-5 max-w-xl text-lg text-cream/80">{{ $settings->get('shop_tagline') ?? ($settings->fulfilmentEnabled(\App\Enums\FulfilmentType::Delivery) ? __('Order online for pickup or delivery.') : __('Order online for pickup.')) }}</p>
 
             <div class="mt-8 flex flex-wrap items-center gap-3">
                 <a href="#menu" class="btn-primary">{{ __('View the menu') }}</a>

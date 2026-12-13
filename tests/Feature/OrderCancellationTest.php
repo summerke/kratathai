@@ -41,7 +41,7 @@ class OrderCancellationTest extends TestCase
             return $mail->hasTo('sam@example.com')
                 && str_contains($html, 'De kip is op')
                 && str_contains($html, $order->number)
-                && str_contains($html, __('You were going to pay on pickup or delivery, so there is nothing to pay.'));
+                && str_contains($html, __('You were going to pay on pickup, so there is nothing to pay.'));
         });
     }
 

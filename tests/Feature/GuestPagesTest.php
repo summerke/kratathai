@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Cart;
 use App\Services\MolliePaymentService;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -94,6 +95,28 @@ class GuestPagesTest extends TestCase
         $this->actingAs($owner)->get(route('orders.show', $order))->assertSee('Pad Thai');
         $this->actingAs(User::factory()->create())->get(route('orders.show', $order))->assertDontSee('Pad Thai');
         $this->actingAs(User::factory()->create(['is_admin' => true]))->get(route('orders.show', $order))->assertSee('Pad Thai');
+    }
+
+    public function test_without_delivery_the_menu_and_cart_only_speak_of_pickup(): void
+    {
+        Setting::put('delivery_enabled', false);
+        app(Cart::class)->add(Dish::factory()->create());
+
+        foreach ([route('menu'), route('cart')] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+
+            $this->assertStringNotContainsStringIgnoringCase('bezorg', strip_tags($html), $page);
+        }
+
+        $this->get(route('cart'))->assertSee(__('Pickup'))->assertDontSee(__('Pickup or delivery?'));
+    }
+
+    public function test_with_delivery_the_guest_chooses_between_pickup_and_delivery(): void
+    {
+        Setting::put('delivery_enabled', true);
+        app(Cart::class)->add(Dish::factory()->create());
+
+        $this->get(route('cart'))->assertOk()->assertSee(__('Pickup or delivery?'));
     }
 
     public function test_the_cart_page_and_admin_login_load(): void

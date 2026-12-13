@@ -9,7 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ? $title.' · '.$shopName : $shopName }}</title>
-    <meta name="description" content="{{ $description ?? $settings->get('shop_tagline') ?? __('Order online for pickup or delivery.') }}">
+    <meta name="description" content="{{ $description ?? $settings->get('shop_tagline') ?? ($settings->fulfilmentEnabled(\App\Enums\FulfilmentType::Delivery) ? __('Order online for pickup or delivery.') : __('Order online for pickup.')) }}">
     <meta name="theme-color" content="#2a1513">
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])

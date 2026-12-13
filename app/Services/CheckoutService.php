@@ -48,7 +48,7 @@ class CheckoutService
             throw new ShopException(__('We are not taking orders at the moment.'));
         }
 
-        $type = $this->cart->fulfilmentType() ?? throw new ShopException(__('Choose pickup or delivery first.'));
+        $type = $this->cart->fulfilmentType() ?? throw new ShopException($this->settings->fulfilmentEnabled(FulfilmentType::Delivery) ? __('Choose pickup or delivery first.') : __('Choose pickup first.'));
         $slotStart = CarbonImmutable::parse("{$slotDate} {$slotTime}");
         // Prices of the slot date: a promotion that runs then applies, also when ordering ahead.
         $lines = $this->cart->lines($slotStart);
@@ -160,7 +160,7 @@ class CheckoutService
     private function guardAgainstRepeatedHandoverOrders(array $customer): void
     {
         if (blank($customer['customer_phone'] ?? null)) {
-            throw new ShopException(__('A phone number is required when you pay on pickup or delivery.'));
+            throw new ShopException($this->settings->fulfilmentEnabled(FulfilmentType::Delivery) ? __('A phone number is required when you pay on pickup or delivery.') : __('A phone number is required when you pay on pickup.'));
         }
 
         $openOrders = Order::query()
@@ -171,7 +171,9 @@ class CheckoutService
             ->count();
 
         if ($openOrders >= self::OPEN_HANDOVER_ORDERS_PER_GUEST) {
-            throw new ShopException(__('You already have :count open orders to pay on pickup or delivery. Please call us if you would like to order more.', ['count' => $openOrders]));
+            throw new ShopException($this->settings->fulfilmentEnabled(FulfilmentType::Delivery)
+                ? __('You already have :count open orders to pay on pickup or delivery. Please call us if you would like to order more.', ['count' => $openOrders])
+                : __('You already have :count open orders to pay on pickup. Please call us if you would like to order more.', ['count' => $openOrders]));
         }
     }
 }

@@ -51,7 +51,7 @@
         @if ($missingForMinimum > 0)
             <p class="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-sm">{{ __('Add :amount more to reach the minimum order for delivery.', ['amount' => Money::format($missingForMinimum)]) }}</p>
         @elseif ($type === null)
-            <p class="mt-3 text-sm text-subtle">{{ __('Choose pickup or delivery to continue.') }}</p>
+            <p class="mt-3 text-sm text-subtle">{{ app(\App\Services\ShopSettings::class)->fulfilmentEnabled(\App\Enums\FulfilmentType::Delivery) ? __('Choose pickup or delivery to continue.') : __('Choose pickup to continue.') }}</p>
         @elseif ($type === FulfilmentType::Delivery && ! $zone)
             <p class="mt-3 text-sm text-subtle">{{ __('Check your postal code to continue.') }}</p>
         @endif

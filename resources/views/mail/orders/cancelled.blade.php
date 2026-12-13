@@ -11,7 +11,7 @@
 @if ($order->payment_status === \App\Enums\PaymentStatus::Refunded)
 {{ __('We have refunded :amount. It is usually back in your account within a few working days.', ['amount' => \App\Support\Money::format($order->total)]) }}
 @elseif ($order->isToBePaidOnHandover())
-{{ __('You were going to pay on pickup or delivery, so there is nothing to pay.') }}
+{{ $order->isDelivery() ? __('You were going to pay on delivery, so there is nothing to pay.') : __('You were going to pay on pickup, so there is nothing to pay.') }}
 @else
 {{ __('Questions about your payment? Please call us.') }}
 @endif
