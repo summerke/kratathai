@@ -192,6 +192,10 @@ class ShopSettingsPage extends Page
                         Textarea::make('address')->label(__('Address'))->helperText(__('Shown for pickup and in the mails.'))->rows(2),
                         TextInput::make('contact_email')->label(__('Contact email'))->email(),
                         TextInput::make('contact_phone')->label(__('Contact phone'))->tel(),
+                        Toggle::make('show_order_status')
+                            ->label(__('Guests see the status of their order'))
+                            ->helperText(__('Off: guests see their order and time, but not whether it is in the kitchen or ready.'))
+                            ->columnSpanFull(),
                         TextInput::make('order_notification_email')
                             ->label(__('Send new orders to'))
                             ->helperText(__('Defaults to the contact email.'))

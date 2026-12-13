@@ -22,7 +22,7 @@
 **{{ __('Payment method') }}:** {{ $order->paymentMethodLabel() }}
 
 <x-mail::button :url="route('orders.show', $order)">
-{{ __('Follow your order') }}
+{{ app(\App\Services\ShopSettings::class)->showsOrderStatus() ? __('Follow your order') : __('View your order') }}
 </x-mail::button>
 
 {{ __('Enjoy your meal!') }}<br>

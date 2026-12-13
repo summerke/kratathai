@@ -100,6 +100,22 @@ class CustomerAccountTest extends TestCase
             ->assertDontSee('Someone else');
     }
 
+    public function test_without_statuses_an_order_whose_day_has_passed_moves_to_earlier_orders(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 12:00'));
+        Setting::put('show_order_status', false);
+        $user = User::factory()->create();
+        $yesterday = Order::factory()->paid()->for($user)->inSlot('2026-12-14', '18:00')->create();
+        $today = Order::factory()->paid()->for($user)->inSlot('2026-12-15', '18:00')->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(OrderHistory::class)
+            ->assertViewHas('activeOrders', fn ($orders): bool => $orders->pluck('id')->all() === [$today->id])
+            ->assertViewHas('pastOrders', fn ($orders): bool => $orders->pluck('id')->all() === [$yesterday->id])
+            ->assertDontSee(__('Received'));
+    }
+
     public function test_guests_are_sent_to_the_customer_login_and_the_oauth_screen_to_the_admin_login(): void
     {
         if (! is_file(storage_path('oauth-private.key'))) {

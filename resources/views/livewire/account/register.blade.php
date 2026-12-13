@@ -1,4 +1,4 @@
-<x-shop.auth-card :title="__('Create an account')" :intro="__('Follow your orders, see what you ordered before and keep your favourites.')">
+<x-shop.auth-card :title="__('Create an account')" :intro="app(\App\Services\ShopSettings::class)->showsOrderStatus() ? __('Follow your orders, see what you ordered before and keep your favourites.') : __('See what you ordered before and keep your favourites.')">
     <form wire:submit="register" class="space-y-5" novalidate>
         <x-shop.field :label="__('Name')" name="name" autocomplete="name" />
         <x-shop.field :label="__('Email address')" name="email" type="email" autocomplete="email" inputmode="email" />

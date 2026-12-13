@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\ShopSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -18,15 +19,22 @@ class OrderHistory extends Component
 {
     use WithPagination;
 
-    public function render(): View
+    public function render(ShopSettings $settings): View
     {
         /** @var User $user */
         $user = Auth::user();
         $placed = $user->orders()->where(fn ($query) => $query->whereIn('payment_status', PaymentStatus::confirmed())->orWhere('payment_status', PaymentStatus::Refunded));
+        $showsStatus = $settings->showsOrderStatus();
+
+        // Without statuses the kitchen may never complete an order, so the slot date decides what is still to come.
+        $isActive = fn ($query) => $showsStatus
+            ? $query->whereIn('status', OrderStatus::open())
+            : $query->whereIn('status', OrderStatus::open())->whereDate('slot_date', '>=', today());
 
         return view('livewire.account.order-history', [
-            'activeOrders' => (clone $placed)->with('items')->whereIn('status', OrderStatus::open())->orderBy('slot_date')->orderBy('slot_time')->get(),
-            'pastOrders' => (clone $placed)->with('items')->whereNotIn('status', OrderStatus::open())->latest('slot_date')->latest('slot_time')->paginate(10),
+            'showsStatus' => $showsStatus,
+            'activeOrders' => (clone $placed)->with('items')->where($isActive)->orderBy('slot_date')->orderBy('slot_time')->get(),
+            'pastOrders' => (clone $placed)->with('items')->whereNot($isActive)->latest('slot_date')->latest('slot_time')->paginate(10),
             'favoriteCount' => $user->favoriteDishes()->count(),
         ])->title(__('My orders'));
     }

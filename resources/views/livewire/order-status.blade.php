@@ -4,7 +4,8 @@
     use App\Enums\OrderStatus;
     $isOpen = $order->payment_status === PaymentStatus::Open && $order->status === OrderStatus::Pending;
     $isFailed = $order->payment_status->isFinalFailure() || ($order->status === OrderStatus::Cancelled && ! $order->isConfirmed());
-    $isActive = $order->isConfirmed() && in_array($order->status, OrderStatus::open(), true);
+    $showsStatus = app(\App\Services\ShopSettings::class)->showsOrderStatus();
+    $isActive = $showsStatus && $order->isConfirmed() && in_array($order->status, OrderStatus::open(), true);
     $steps = $order->isDelivery()
         ? [OrderStatus::Paid, OrderStatus::InKitchen, OrderStatus::OutForDelivery, OrderStatus::Completed]
         : [OrderStatus::Paid, OrderStatus::InKitchen, OrderStatus::ReadyForPickup, OrderStatus::Completed];
@@ -43,7 +44,7 @@
         @endif
     </div>
 
-    @if ($order->isConfirmed() && $currentStep !== false)
+    @if ($showsStatus && $order->isConfirmed() && $currentStep !== false)
         <ol class="mt-12 grid grid-cols-4 gap-2" aria-label="{{ __('Status') }}">
             @foreach ($steps as $index => $step)
                 <li class="text-center">
@@ -58,7 +59,9 @@
         <section class="card mt-12 p-6" aria-labelledby="order-heading">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="order-heading" class="text-lg font-semibold">{{ __('Order :number', ['number' => $order->number]) }}</h2>
-                <span class="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{{ $order->status->getLabel() }}</span>
+                @if ($showsStatus)
+                    <span class="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{{ $order->status->getLabel() }}</span>
+                @endif
             </div>
             <ul class="mt-4 divide-y divide-line text-sm" role="list">
                 @foreach ($items as $item)
@@ -99,7 +102,7 @@
             <section class="card mt-6 flex flex-wrap items-center gap-4 bg-ink p-6 text-cream">
                 <div class="flex-1">
                     <h2 class="font-semibold">{{ __('Create an account') }}</h2>
-                    <p class="text-sm text-cream/75">{{ __('Then you can follow this order, see what you ordered before and save favourites.') }}</p>
+                    <p class="text-sm text-cream/75">{{ $showsStatus ? __('Then you can follow this order, see what you ordered before and save favourites.') : __('Then you can see what you ordered before and save favourites.') }}</p>
                 </div>
                 <a href="{{ route('register') }}" wire:navigate class="btn-primary">{{ __('Create an account') }}</a>
             </section>

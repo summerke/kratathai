@@ -47,6 +47,7 @@ class ShopSettings
         'capacity_in_points' => false,
         'payment_hold_minutes' => 20,
         'tips_enabled' => false,
+        'show_order_status' => true,
         'kitchen_hours_enabled' => false,
         'kitchen_hours' => null,
         'holidays' => null,
@@ -239,6 +240,15 @@ class ShopSettings
     public function paymentHoldMinutes(): int
     {
         return max(5, (int) $this->get('payment_hold_minutes'));
+    }
+
+    /**
+     * Whether guests see how far their order is (received, in the kitchen, ready). Off while the kitchen does not
+     * keep the statuses up to date yet; the order itself, its time and the confirmation stay visible.
+     */
+    public function showsOrderStatus(): bool
+    {
+        return (bool) $this->get('show_order_status');
     }
 
     public function tipsEnabled(): bool

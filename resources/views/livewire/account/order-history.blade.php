@@ -1,5 +1,5 @@
 @php use App\Support\Money; @endphp
-<div class="container-shop max-w-3xl py-10 sm:py-14" @if ($activeOrders->isNotEmpty()) wire:poll.20s @endif>
+<div class="container-shop max-w-3xl py-10 sm:py-14" @if ($showsStatus && $activeOrders->isNotEmpty()) wire:poll.20s @endif>
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <p class="text-sm font-semibold uppercase tracking-[0.2em] text-accent">{{ __('Hi :name', ['name' => auth()->user()->name]) }}</p>
@@ -16,7 +16,7 @@
 
     @if ($activeOrders->isNotEmpty())
         <section class="mt-10" aria-labelledby="active-heading">
-            <h2 id="active-heading" class="text-xl font-semibold">{{ __('On its way') }}</h2>
+            <h2 id="active-heading" class="text-xl font-semibold">{{ $showsStatus ? __('On its way') : __('Coming up') }}</h2>
             <ul class="mt-4 space-y-3" role="list">
                 @foreach ($activeOrders as $order)
                     <li wire:key="active-{{ $order->id }}">
@@ -29,7 +29,9 @@
                                 <span class="block text-sm text-subtle">{{ $order->items->map(fn ($item) => $item->quantity.'× '.$item->name)->join(', ') }}</span>
                                 <span class="mt-1 block text-xs text-subtle">{{ $order->paymentMethodLabel() }} · {{ Money::format($order->total) }}</span>
                             </span>
-                            <span class="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-cream">{{ $order->status->getLabel() }}</span>
+                            @if ($showsStatus)
+                                <span class="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-cream">{{ $order->status->getLabel() }}</span>
+                            @endif
                         </a>
                     </li>
                 @endforeach
@@ -55,7 +57,7 @@
                             </span>
                             <span class="text-right">
                                 <span class="block font-semibold tabular-nums">{{ Money::format($order->total) }}</span>
-                                <span class="block text-xs text-subtle">{{ $order->status->getLabel() }} · {{ $order->paymentMethodLabel() }}</span>
+                                <span class="block text-xs text-subtle">@if ($showsStatus){{ $order->status->getLabel() }} · @endif{{ $order->paymentMethodLabel() }}</span>
                             </span>
                         </a>
                     </li>
