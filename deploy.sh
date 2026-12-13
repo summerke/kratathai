@@ -16,7 +16,7 @@ DEPLOY_KEY="${DEPLOY_KEY:-$HOME/.ssh/claude_server}"
 DEPLOY_PATH="${DEPLOY_PATH:-/var/www/kratathai.robinwelten.nl}"
 DEPLOY_USER="${DEPLOY_USER:-kratathai}"
 DEPLOY_PHP="${DEPLOY_PHP:-php8.5}"
-DEPLOY_URL="${DEPLOY_URL:-https://kratathai.robinwelten.nl}"
+DEPLOY_URL="${DEPLOY_URL:-https://kratathai.nl}"
 
 cd "$(dirname "$0")"
 
