@@ -200,6 +200,10 @@ class ShopSettingsPage extends Page
                     ->icon(Heroicon::OutlinedCalendarDays)
                     ->columns(2)
                     ->schema([
+                        Toggle::make('reservations_need_confirmation')
+                            ->label(__('Confirm reservations first'))
+                            ->helperText(__('On: a new reservation waits for your confirmation. You confirm or decline it from the email or under Reservations, and the guest gets an email either way.'))
+                            ->columnSpanFull(),
                         Toggle::make('reservations_enabled')
                             ->label(__('Guests can reserve a table online'))
                             ->helperText(__('Reservations follow the opening hours and holiday mode.'))

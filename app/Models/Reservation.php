@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 
-#[Fillable(['status', 'date', 'time', 'party_size', 'name', 'email', 'phone', 'notes', 'internal_notes', 'cancelled_at'])]
+#[Fillable(['status', 'date', 'time', 'party_size', 'name', 'email', 'phone', 'notes', 'internal_notes', 'cancelled_at', 'confirmed_at', 'decline_reason'])]
 class Reservation extends Model
 {
     /** @use HasFactory<ReservationFactory> */
@@ -27,6 +28,7 @@ class Reservation extends Model
             'date' => 'date',
             'party_size' => 'integer',
             'cancelled_at' => 'datetime',
+            'confirmed_at' => 'datetime',
         ];
     }
 
@@ -50,7 +52,7 @@ class Reservation extends Model
      */
     public function scopeTakingSeats(Builder $query): void
     {
-        $query->where('status', '!=', ReservationStatus::Cancelled);
+        $query->whereNotIn('status', [ReservationStatus::Cancelled, ReservationStatus::Declined]);
     }
 
     public function startsAt(): Carbon
@@ -68,6 +70,14 @@ class Reservation extends Model
      */
     public function canBeCancelledByGuest(): bool
     {
-        return $this->status === ReservationStatus::Confirmed && $this->startsAt()->isFuture();
+        return in_array($this->status, [ReservationStatus::Pending, ReservationStatus::Confirmed], true) && $this->startsAt()->isFuture();
+    }
+
+    /**
+     * The link in the restaurant's mail to confirm or decline; it works until the reservation starts.
+     */
+    public function decisionUrl(): string
+    {
+        return URL::temporarySignedRoute('reservations.decide', $this->startsAt(), $this);
     }
 }

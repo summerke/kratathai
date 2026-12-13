@@ -7,6 +7,8 @@ use App\Exceptions\ShopException;
 use App\Mail\NewReservationReceived;
 use App\Mail\ReservationCancelled;
 use App\Mail\ReservationConfirmation;
+use App\Mail\ReservationDeclined;
+use App\Mail\ReservationRequested;
 use App\Models\Reservation;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
@@ -45,20 +47,57 @@ class ReservationBooking
 
                 return Reservation::create([
                     ...$details,
-                    'status' => ReservationStatus::Confirmed,
+                    'status' => $this->settings->reservationsNeedConfirmation() ? ReservationStatus::Pending : ReservationStatus::Confirmed,
+                    'confirmed_at' => $this->settings->reservationsNeedConfirmation() ? null : now(),
                 ]);
             });
         } catch (LockTimeoutException $exception) {
             throw new ShopException(__('It is very busy right now. Please try again.'), previous: $exception);
         }
 
-        Mail::to($reservation->email)->queue(new ReservationConfirmation($reservation));
+        Mail::to($reservation->email)->queue($reservation->status === ReservationStatus::Pending ? new ReservationRequested($reservation) : new ReservationConfirmation($reservation));
 
         if ($notify = $this->settings->orderNotificationEmail()) {
             Mail::to($notify)->queue(new NewReservationReceived($reservation));
         }
 
         return $reservation;
+    }
+
+    /**
+     * The restaurant accepts a reservation request; the guest gets the confirmation mail.
+     *
+     * @throws ShopException
+     */
+    public function confirm(Reservation $reservation): void
+    {
+        if ($reservation->status !== ReservationStatus::Pending) {
+            throw new ShopException(__('This reservation has already been handled.'));
+        }
+
+        $reservation->update(['status' => ReservationStatus::Confirmed, 'confirmed_at' => now()]);
+
+        Mail::to($reservation->email)->queue(new ReservationConfirmation($reservation));
+    }
+
+    /**
+     * The restaurant turns a reservation request down; the guest gets a mail with the reason, when given.
+     *
+     * @throws ShopException
+     */
+    public function decline(Reservation $reservation, ?string $reason = null): void
+    {
+        if ($reservation->status !== ReservationStatus::Pending) {
+            throw new ShopException(__('This reservation has already been handled.'));
+        }
+
+        $reservation->update([
+            'status' => ReservationStatus::Declined,
+            'decline_reason' => filled($reason) ? trim($reason) : null,
+            'cancelled_at' => now(),
+        ]);
+
+        Mail::to($reservation->email)->queue(new ReservationDeclined($reservation));
     }
 
     public function cancelByGuest(Reservation $reservation): void

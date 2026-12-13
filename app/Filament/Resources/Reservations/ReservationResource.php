@@ -42,8 +42,17 @@ class ReservationResource extends Resource
     /**
      * Guests expected today, shown next to the menu item.
      */
+    /**
+     * Requests waiting for an answer come first; otherwise the guests expected today.
+     */
     public static function getNavigationBadge(): ?string
     {
+        $pending = Reservation::query()->where('status', ReservationStatus::Pending)->count();
+
+        if ($pending > 0) {
+            return (string) $pending;
+        }
+
         $guests = (int) Reservation::query()
             ->whereDate('date', today())
             ->where('status', ReservationStatus::Confirmed)
@@ -54,7 +63,12 @@ class ReservationResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return __('Guests expected today');
+        return Reservation::query()->where('status', ReservationStatus::Pending)->exists() ? __('Waiting for confirmation') : __('Guests expected today');
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return Reservation::query()->where('status', ReservationStatus::Pending)->exists() ? 'danger' : 'primary';
     }
 
     public static function form(Schema $schema): Schema

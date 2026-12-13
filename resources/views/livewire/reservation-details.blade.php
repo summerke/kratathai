@@ -2,13 +2,24 @@
 <div class="container-shop py-12 sm:py-16">
     <div class="mx-auto max-w-xl">
         <div class="card overflow-hidden">
-            <div @class(['relative isolate px-6 py-10 text-center sm:px-10', 'bg-ink text-cream' => $reservation->status !== ReservationStatus::Cancelled, 'bg-muted' => $reservation->status === ReservationStatus::Cancelled])>
-                @if ($reservation->status !== ReservationStatus::Cancelled)
+            @php $isOff = in_array($reservation->status, [ReservationStatus::Cancelled, ReservationStatus::Declined], true); @endphp
+            <div @class(['relative isolate px-6 py-10 text-center sm:px-10', 'bg-ink text-cream' => ! $isOff, 'bg-muted' => $isOff])>
+                @if ($reservation->status === ReservationStatus::Pending)
+                    <div class="pattern-lattice absolute inset-0 -z-10 opacity-60" aria-hidden="true"></div>
+                    <p class="font-script text-3xl text-gold">{{ __('Thank you!') }}</p>
+                    <h1 class="mt-2 text-3xl font-bold">{{ __('We have received your request') }}</h1>
+                    <p class="mt-3 text-cream/80">{{ __('We will confirm your reservation by email as soon as possible.') }}</p>
+                @elseif ($reservation->status === ReservationStatus::Declined)
+                    <h1 class="text-3xl font-bold">{{ __('We could not confirm this reservation') }}</h1>
+                    @if ($reservation->decline_reason)
+                        <p class="mt-3 text-subtle">{{ $reservation->decline_reason }}</p>
+                    @endif
+                @elseif ($reservation->status === ReservationStatus::Cancelled)
+                    <h1 class="text-3xl font-bold">{{ __('This reservation is cancelled') }}</h1>
+                @else
                     <div class="pattern-lattice absolute inset-0 -z-10 opacity-60" aria-hidden="true"></div>
                     <p class="font-script text-3xl text-gold">{{ __('See you soon!') }}</p>
                     <h1 class="mt-2 text-3xl font-bold">{{ __('Your table is reserved') }}</h1>
-                @else
-                    <h1 class="text-3xl font-bold">{{ __('This reservation is cancelled') }}</h1>
                 @endif
             </div>
             <dl class="divide-y divide-line px-6 sm:px-10">

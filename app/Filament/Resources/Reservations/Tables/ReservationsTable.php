@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\Reservations\Tables;
 
 use App\Enums\ReservationStatus;
+use App\Exceptions\ShopException;
 use App\Models\Reservation;
 use App\Services\ReservationBooking;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -45,6 +47,27 @@ class ReservationsTable
                 SelectFilter::make('status')->label(__('Status'))->options(ReservationStatus::class),
             ])
             ->recordActions([
+                Action::make('confirm')
+                    ->label(__('Confirm'))
+                    ->icon(Heroicon::OutlinedCheck)
+                    ->color('success')
+                    ->button()
+                    ->visible(fn (Reservation $record): bool => $record->status === ReservationStatus::Pending)
+                    ->action(fn (Reservation $record, ReservationBooking $booking) => self::decide(fn () => $booking->confirm($record), __('Reservation confirmed. The guest gets an email.'))),
+                Action::make('decline')
+                    ->label(__('Decline'))
+                    ->icon(Heroicon::OutlinedXMark)
+                    ->color('danger')
+                    ->button()
+                    ->outlined()
+                    ->visible(fn (Reservation $record): bool => $record->status === ReservationStatus::Pending)
+                    ->modalHeading(__('Decline reservation'))
+                    ->modalDescription(__('The guest gets an email with the reason.'))
+                    ->schema([
+                        Textarea::make('reason')->label(__('Reason'))->placeholder(__('e.g. We are fully booked that evening.'))->maxLength(500)->rows(2),
+                    ])
+                    ->modalSubmitActionLabel(__('Decline reservation'))
+                    ->action(fn (Reservation $record, array $data, ReservationBooking $booking) => self::decide(fn () => $booking->decline($record, $data['reason'] ?? null), __('Reservation declined. The guest gets an email.'))),
                 ActionGroup::make([
                     Action::make('arrived')
                         ->label(__('Arrived'))
@@ -72,5 +95,18 @@ class ReservationsTable
                     EditAction::make(),
                 ]),
             ]);
+    }
+
+    private static function decide(callable $change, string $message): void
+    {
+        try {
+            $change();
+        } catch (ShopException $exception) {
+            Notification::make()->title($exception->getMessage())->danger()->send();
+
+            return;
+        }
+
+        Notification::make()->title($message)->success()->send();
     }
 }

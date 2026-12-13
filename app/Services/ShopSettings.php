@@ -61,6 +61,8 @@ class ShopSettings
         'opening_hours' => null,
         'menu_card_intro' => null,
         'reservations_enabled' => true,
+        'reservations_need_confirmation' => false,
+        'reservations_closed_dates' => null,
         'reservation_slot_minutes' => 30,
         'reservation_guests_per_slot' => 20,
         'reservation_max_party_size' => 10,
@@ -431,6 +433,42 @@ class ShopSettings
     public function reservationsEnabled(): bool
     {
         return (bool) $this->get('reservations_enabled');
+    }
+
+    /**
+     * When on, a new reservation waits until the restaurant confirms or declines it.
+     */
+    public function reservationsNeedConfirmation(): bool
+    {
+        return (bool) $this->get('reservations_need_confirmation');
+    }
+
+    /**
+     * Dates ("Y-m-d") on which guests cannot reserve online, from today on and sorted. Ordering is not affected.
+     *
+     * @return list<string>
+     */
+    public function closedReservationDates(): array
+    {
+        $dates = array_filter((array) $this->get('reservations_closed_dates'), fn (mixed $date): bool => is_string($date) && $date >= today()->toDateString());
+        sort($dates);
+
+        return array_values(array_unique($dates));
+    }
+
+    public function reservationsClosedOn(CarbonInterface $date): bool
+    {
+        return in_array($date->toDateString(), $this->closedReservationDates(), true);
+    }
+
+    public function closeReservationsOn(CarbonInterface $date): void
+    {
+        $this->update(['reservations_closed_dates' => array_values(array_unique([...$this->closedReservationDates(), $date->toDateString()]))]);
+    }
+
+    public function reopenReservationsOn(CarbonInterface $date): void
+    {
+        $this->update(['reservations_closed_dates' => array_values(array_diff($this->closedReservationDates(), [$date->toDateString()]))]);
     }
 
     public function reservationSlotMinutes(): int

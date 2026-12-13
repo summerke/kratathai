@@ -12,6 +12,7 @@ use App\Livewire\CartPage;
 use App\Livewire\CheckoutPage;
 use App\Livewire\MenuPage;
 use App\Livewire\OrderStatus;
+use App\Livewire\ReservationDecision;
 use App\Livewire\ReservationDetails;
 use App\Livewire\ReservationPage;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,7 @@ Route::get('/menukaart', [PageController::class, 'menuCard'])->name('menu-card')
 Route::get('/catering-en-feesten', [PageController::class, 'catering'])->name('catering');
 Route::get('/reserveren', ReservationPage::class)->name('reservations.create');
 Route::get('/reservering/{reservation}', ReservationDetails::class)->name('reservations.show');
+Route::get('/reservering/{reservation}/beoordelen', ReservationDecision::class)->middleware('signed')->name('reservations.decide');
 
 Route::get('/bestellen', MenuPage::class)->name('menu');
 Route::get('/bestelling', CartPage::class)->name('cart');

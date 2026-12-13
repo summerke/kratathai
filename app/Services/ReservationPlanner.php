@@ -23,7 +23,7 @@ class ReservationPlanner
      */
     public function hoursOn(CarbonInterface $date): ?array
     {
-        if ($this->settings->isHolidayOn($date)) {
+        if ($this->settings->isHolidayOn($date) || $this->settings->reservationsClosedOn($date)) {
             return null;
         }
 

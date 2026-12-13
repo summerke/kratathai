@@ -6,11 +6,14 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Confirmed → Arrived or NoShow; Cancelled by the guest or the restaurant.
+ * Pending (when the restaurant confirms reservations) → Confirmed or Declined; Confirmed → Arrived or NoShow;
+ * Cancelled by the guest or the restaurant.
  */
 enum ReservationStatus: string implements HasColor, HasLabel
 {
+    case Pending = 'pending';
     case Confirmed = 'confirmed';
+    case Declined = 'declined';
     case Arrived = 'arrived';
     case NoShow = 'no_show';
     case Cancelled = 'cancelled';
@@ -18,7 +21,9 @@ enum ReservationStatus: string implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
+            self::Pending => __('Awaiting confirmation'),
             self::Confirmed => __('Confirmed'),
+            self::Declined => __('Declined'),
             self::Arrived => __('Arrived'),
             self::NoShow => __('No-show'),
             self::Cancelled => __('Cancelled'),
@@ -28,7 +33,9 @@ enum ReservationStatus: string implements HasColor, HasLabel
     public function getColor(): string
     {
         return match ($this) {
+            self::Pending => 'warning',
             self::Confirmed => 'info',
+            self::Declined => 'danger',
             self::Arrived => 'success',
             self::NoShow => 'warning',
             self::Cancelled => 'gray',
@@ -40,6 +47,6 @@ enum ReservationStatus: string implements HasColor, HasLabel
      */
     public function takesSeats(): bool
     {
-        return $this !== self::Cancelled;
+        return $this !== self::Cancelled && $this !== self::Declined;
     }
 }
