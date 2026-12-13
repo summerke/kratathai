@@ -3,7 +3,6 @@
     {{-- Filament's stylesheet only holds its own classes, so this screen brings its own styles. --}}
     <style>
         .ks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-        .ks-sound { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: .75rem; background: #fff7ed; color: #9a3412; font-weight: 600; }
         .ks-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); align-items: stretch; }
         .ks-slot { display: flex; flex-direction: column; border-radius: 1rem; background: rgb(var(--gray-100, 243 244 246)); padding: .75rem; }
         .dark .ks-slot { background: rgba(255,255,255,.04); }
@@ -40,13 +39,18 @@
         x-data="{
             soundOn: false,
             audio: null,
-            enableSound() {
-                this.audio = new (window.AudioContext || window.webkitAudioContext)();
-                this.soundOn = true;
+            init() {
+                if (! Alpine.store('kitchenSound')) Alpine.store('kitchenSound', { on: false });
+                Alpine.store('kitchenSound').on = false;
+            },
+            toggleSound() {
+                this.audio ??= new (window.AudioContext || window.webkitAudioContext)();
+                this.soundOn = ! this.soundOn;
+                Alpine.store('kitchenSound').on = this.soundOn;
                 this.beep();
             },
             beep() {
-                if (! this.audio) return;
+                if (! this.audio || ! this.soundOn) return;
                 [0, 0.35, 0.7].forEach((delay) => {
                     const oscillator = this.audio.createOscillator();
                     const gain = this.audio.createGain();
@@ -62,15 +66,10 @@
             },
         }"
         x-on:kitchen-new-order.window="beep()"
+        x-on:kitchen-toggle-sound.window="toggleSound()"
         style="display:flex;flex-direction:column;gap:1.5rem"
     >
         <div class="ks-bar">
-            {{-- Browsers only play sound after a click on the page. --}}
-            <div x-show="! soundOn" class="ks-sound">
-                <span>{{ __('Sound is off. Click to hear new orders.') }}</span>
-                <x-filament::button color="warning" x-on:click="enableSound()" icon="heroicon-o-speaker-wave">{{ __('Sound on') }}</x-filament::button>
-            </div>
-            <x-filament::badge x-show="soundOn" x-cloak color="success" icon="heroicon-o-speaker-wave">{{ __('Sound on') }}</x-filament::badge>
             <label style="display:flex;align-items:center;gap:.5rem;margin-left:auto;">
                 <x-filament::input.checkbox wire:model.live="showCompleted" />
                 <span>{{ __('Show completed') }}</span>

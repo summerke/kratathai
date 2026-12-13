@@ -25,6 +25,7 @@ class KitchenDisplay extends KitchenScreen
     protected function getHeaderActions(): array
     {
         return [
+            ...self::soundActions(),
             Action::make('fullscreen')
                 ->label(__('Full screen'))
                 ->icon(Heroicon::OutlinedArrowsPointingOut)

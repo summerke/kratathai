@@ -68,12 +68,41 @@ class KitchenScreen extends Page
     protected function getHeaderActions(): array
     {
         return [
+            ...self::soundActions(),
             Action::make('openDisplay')
                 ->label(__('Open as separate screen'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
                 ->url(KitchenDisplay::getUrl())
                 ->openUrlInNewTab(),
+        ];
+    }
+
+    /**
+     * A speaker in the header: crossed out while the sound is off (browsers only play sound after a click),
+     * with waves once it is on. The page itself keeps the state and plays the sound.
+     *
+     * @return array<Action>
+     */
+    public static function soundActions(): array
+    {
+        return [
+            Action::make('soundOff')
+                ->label(__('Sound is off'))
+                ->tooltip(__('Sound is off. Click to hear new orders.'))
+                ->icon(Heroicon::OutlinedSpeakerXMark)
+                ->iconButton()
+                ->color('gray')
+                ->extraAttributes(['x-show' => '! $store.kitchenSound?.on'])
+                ->alpineClickHandler("\$dispatch('kitchen-toggle-sound')"),
+            Action::make('soundOn')
+                ->label(__('Sound on'))
+                ->tooltip(__('Sound on. Click to mute.'))
+                ->icon(Heroicon::OutlinedSpeakerWave)
+                ->iconButton()
+                ->color('success')
+                ->extraAttributes(['x-show' => '$store.kitchenSound?.on', 'x-cloak' => true])
+                ->alpineClickHandler("\$dispatch('kitchen-toggle-sound')"),
         ];
     }
 
