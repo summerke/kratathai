@@ -105,7 +105,7 @@
             <div class="container-shop">
                 <div class="flex flex-wrap items-end justify-between gap-6">
                     <x-shop.section-heading :eyebrow="__('Straight from the wok')" :title="__('Order for pickup')" id="featured-heading">
-                        {{ __('A taste of our order menu. Pick your time, pay with iDEAL and pick it up hot.') }}
+                        {{ $settings->onlinePaymentAvailable() ? __('A taste of our order menu. Pick your time, pay with iDEAL and pick it up hot.') : __('A taste of our order menu. Pick your time and pick it up hot.') }}
                     </x-shop.section-heading>
                     <a href="{{ route('menu') }}" wire:navigate class="btn-primary">{{ __('All dishes') }}</a>
                 </div>

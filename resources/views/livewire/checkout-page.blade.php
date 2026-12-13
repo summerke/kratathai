@@ -81,19 +81,22 @@
                 <textarea id="notes" wire:model.blur="notes" rows="3" maxlength="1000" class="input mt-3 py-3" placeholder="{{ $isDelivery ? __('e.g. ring the bell twice, or an allergy we should know about') : __('e.g. an allergy we should know about') }}"></textarea>
             </section>
 
-            @if (count($paymentMethods) > 1)
-                <section aria-labelledby="payment-heading">
-                    <h2 id="payment-heading" class="text-xl font-semibold">{{ __('How do you want to pay?') }}</h2>
+            <section aria-labelledby="payment-heading">
+                <h2 id="payment-heading" class="text-xl font-semibold">{{ __('How do you want to pay?') }}</h2>
+                @if ($paymentMethods === [])
+                    <p class="mt-4 rounded-2xl bg-accent-soft px-5 py-4">{{ __('Ordering online is not possible at the moment. Please call us to place your order.') }}</p>
+                @else
                     <div @class(['mt-4 grid gap-3', 'sm:grid-cols-2' => count($paymentMethods) === 2, 'sm:grid-cols-3' => count($paymentMethods) === 3]) role="radiogroup" aria-labelledby="payment-heading">
                         @foreach ($paymentMethods as $method)
-                            <label wire:key="payment-{{ $method->value }}" @class(['relative flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border p-4 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-ink', 'border-ink bg-ink text-white' => $paymentMethod === $method->value, 'border-line bg-white hover:border-ink' => $paymentMethod !== $method->value])>
+                            <label wire:key="payment-{{ $method->value }}" @class(['relative flex cursor-pointer flex-col gap-1 rounded-2xl border p-4 text-sm transition has-focus-visible:outline-2 has-focus-visible:outline-ink', 'border-ink bg-ink text-white' => $paymentMethod === $method->value, 'border-line bg-white hover:border-ink' => $paymentMethod !== $method->value])>
                                 <input type="radio" wire:model.live="paymentMethod" value="{{ $method->value }}" class="sr-only">
-                                {{ $method === \App\Enums\PaymentMethod::Online ? __('Pay online now') : $method->labelFor($type) }}
+                                <span class="font-semibold">{{ $method->checkoutTitle($type) }}</span>
+                                <span @class(['text-white/80' => $paymentMethod === $method->value, 'text-subtle' => $paymentMethod !== $method->value])>{{ $method->checkoutDescription($type) }}</span>
                             </label>
                         @endforeach
                     </div>
-                </section>
-            @endif
+                @endif
+            </section>
 
             @if ($settings->tipsEnabled())
                 <section aria-labelledby="tip-heading">
@@ -146,7 +149,7 @@
                     <div class="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>{{ __('Total') }}</dt><dd class="tabular-nums">{{ Money::format($total) }}</dd></div>
                 </dl>
 
-                <button type="submit" class="btn-primary mt-6 w-full" wire:loading.attr="disabled" wire:target="placeOrder" @disabled($days === [])>
+                <button type="submit" class="btn-primary mt-6 w-full" wire:loading.attr="disabled" wire:target="placeOrder" @disabled($days === [] || $paymentMethods === [])>
                     @if ($paysOnHandover)
                         <span wire:loading.remove wire:target="placeOrder">{{ __('Place order') }} · {{ Money::format($total) }}</span>
                         <span wire:loading wire:target="placeOrder">{{ __('Placing your order…') }}</span>

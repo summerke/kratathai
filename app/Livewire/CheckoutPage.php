@@ -256,9 +256,9 @@ class CheckoutPage extends Component
         $tip = $settings->tipsEnabled() ? $this->tip : 0;
         $paymentMethods = $settings->paymentMethodsFor($type);
 
-        // A method that is not offered for this order (e.g. after switching to delivery) falls back to online.
-        if (! in_array(PaymentMethod::tryFrom($this->paymentMethod), $paymentMethods, true)) {
-            $this->paymentMethod = PaymentMethod::Online->value;
+        // A method that is not offered for this order (e.g. online without a Mollie key) falls back to the first one that is.
+        if ($paymentMethods !== [] && ! in_array(PaymentMethod::tryFrom($this->paymentMethod), $paymentMethods, true)) {
+            $this->paymentMethod = $paymentMethods[0]->value;
         }
 
         return view('livewire.checkout-page', [

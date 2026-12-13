@@ -7,7 +7,9 @@ use App\Enums\PaymentMethod;
 use App\Models\Setting;
 use App\Support\OpeningHours;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * Typed access to the settings the owner manages under "Settings" in the admin.
@@ -15,6 +17,8 @@ use Illuminate\Support\Carbon;
 class ShopSettings
 {
     public const int HOLIDAY_POPUP_DAYS_BEFORE = 14;
+
+    private const string MOLLIE_API_KEY = 'mollie_api_key';
 
     /**
      * @var array<string, mixed>
@@ -27,6 +31,7 @@ class ShopSettings
         'address' => null,
         'order_notification_email' => null,
         'pickup_enabled' => true,
+        'online_payment_enabled' => true,
         'pickup_cash_enabled' => false,
         'pickup_card_enabled' => false,
         'delivery_card_enabled' => false,
@@ -137,13 +142,14 @@ class ShopSettings
     }
 
     /**
-     * Payment methods a guest can choose for this fulfilment type, online first. Cash is never offered for delivery.
+     * Payment methods a guest can choose for this fulfilment type, online first. Cash is never offered for delivery,
+     * and online only once a Mollie key is saved.
      *
      * @return list<PaymentMethod>
      */
     public function paymentMethodsFor(FulfilmentType $type): array
     {
-        $methods = [PaymentMethod::Online];
+        $methods = $this->onlinePaymentAvailable() ? [PaymentMethod::Online] : [];
 
         if ($type === FulfilmentType::Pickup && $this->get('pickup_cash_enabled')) {
             $methods[] = PaymentMethod::Cash;
@@ -154,6 +160,50 @@ class ShopSettings
         }
 
         return $methods;
+    }
+
+    /**
+     * Online payment needs both the switch on and a Mollie API key.
+     */
+    public function onlinePaymentAvailable(): bool
+    {
+        return (bool) $this->get('online_payment_enabled') && $this->mollieApiKey() !== null;
+    }
+
+    /**
+     * The Mollie API key the owner saved in the admin, or MOLLIE_KEY from the environment.
+     */
+    public function mollieApiKey(): ?string
+    {
+        $stored = Setting::allValues()[self::MOLLIE_API_KEY] ?? null;
+
+        if (filled($stored)) {
+            try {
+                return Crypt::decryptString((string) $stored);
+            } catch (DecryptException) {
+                return null;
+            }
+        }
+
+        return filled(config('mollie.key')) ? (string) config('mollie.key') : null;
+    }
+
+    /**
+     * Saves the Mollie API key encrypted. It is kept out of DEFAULTS, so all() never sends it to the settings form.
+     */
+    public function storeMollieApiKey(string $apiKey): void
+    {
+        Setting::put(self::MOLLIE_API_KEY, Crypt::encryptString(trim($apiKey)));
+    }
+
+    public function forgetMollieApiKey(): void
+    {
+        Setting::query()->where('key', self::MOLLIE_API_KEY)->delete();
+    }
+
+    public function hasStoredMollieApiKey(): bool
+    {
+        return filled(Setting::allValues()[self::MOLLIE_API_KEY] ?? null);
     }
 
     public function slotMinutes(FulfilmentType $type): int

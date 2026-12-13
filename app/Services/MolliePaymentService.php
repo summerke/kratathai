@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Support\Money;
+use Mollie\Api\MollieApiClient;
 use Mollie\Laravel\Facades\Mollie;
 
 class MolliePaymentService
@@ -13,7 +14,7 @@ class MolliePaymentService
      */
     public function createPayment(Order $order): string
     {
-        $payment = Mollie::api()->payments->create([
+        $payment = $this->client()->payments->create([
             'amount' => [
                 'currency' => 'EUR',
                 'value' => Money::toDecimalString($order->total),
@@ -37,7 +38,7 @@ class MolliePaymentService
      */
     public function fetchStatus(string $paymentId): string
     {
-        $payment = Mollie::api()->payments->get($paymentId);
+        $payment = $this->client()->payments->get($paymentId);
 
         if ($payment->isPaid() && $payment->hasRefunds() && (float) $payment->amountRefunded?->value >= (float) $payment->amount->value) {
             return 'refunded';
@@ -48,12 +49,27 @@ class MolliePaymentService
 
     public function refund(Order $order): void
     {
-        $payment = Mollie::api()->payments->get($order->mollie_payment_id);
+        $payment = $this->client()->payments->get($order->mollie_payment_id);
 
         $payment->refund([
             'amount' => ['currency' => 'EUR', 'value' => Money::toDecimalString($order->total)],
             'description' => __('Refund order :number', ['number' => $order->number]),
         ]);
+    }
+
+    /**
+     * The Mollie client with the key the owner saved in the admin (or MOLLIE_KEY when none is saved).
+     */
+    private function client(): MollieApiClient
+    {
+        $client = Mollie::api();
+        $apiKey = app(ShopSettings::class)->mollieApiKey();
+
+        if ($apiKey !== null) {
+            $client->setApiKey($apiKey);
+        }
+
+        return $client;
     }
 
     /**

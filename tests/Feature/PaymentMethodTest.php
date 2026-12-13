@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\ShopException;
 use App\Filament\Pages\KitchenScreen;
+use App\Filament\Pages\ShopSettingsPage;
 use App\Livewire\CheckoutPage;
 use App\Livewire\OrderStatus as OrderStatusPage;
 use App\Mail\NewOrderReceived;
@@ -61,6 +62,66 @@ class PaymentMethodTest extends TestCase
 
         $this->assertSame([PaymentMethod::Online], $settings->paymentMethodsFor(FulfilmentType::Pickup));
         $this->assertSame([PaymentMethod::Online], $settings->paymentMethodsFor(FulfilmentType::Delivery));
+    }
+
+    public function test_online_payment_is_only_offered_with_a_mollie_key_and_the_switch_on(): void
+    {
+        config(['mollie.key' => null]);
+        Setting::put('pickup_cash_enabled', true);
+        Setting::put('pickup_card_enabled', true);
+        $settings = app(ShopSettings::class);
+
+        $this->assertFalse($settings->onlinePaymentAvailable());
+        $this->assertSame([PaymentMethod::Cash, PaymentMethod::Card], $settings->paymentMethodsFor(FulfilmentType::Pickup));
+
+        $settings->storeMollieApiKey('live_abcdefghijklmnopqrstuvwxyz12');
+
+        $this->assertSame('live_abcdefghijklmnopqrstuvwxyz12', $settings->mollieApiKey());
+        $this->assertNotSame('live_abcdefghijklmnopqrstuvwxyz12', Setting::query()->where('key', 'mollie_api_key')->value('value'));
+        $this->assertSame([PaymentMethod::Online, PaymentMethod::Cash, PaymentMethod::Card], $settings->paymentMethodsFor(FulfilmentType::Pickup));
+
+        Setting::put('online_payment_enabled', false);
+
+        $this->assertSame([PaymentMethod::Cash, PaymentMethod::Card], $settings->paymentMethodsFor(FulfilmentType::Pickup));
+    }
+
+    public function test_without_online_payment_checkout_offers_cash_and_card_and_refuses_online(): void
+    {
+        config(['mollie.key' => null]);
+        Setting::put('pickup_cash_enabled', true);
+        Setting::put('pickup_card_enabled', true);
+        $this->cart()->add(Dish::factory()->create());
+        $this->cart()->choosePickup();
+
+        Livewire::test(CheckoutPage::class)
+            ->assertSet('paymentMethod', PaymentMethod::Cash->value)
+            ->assertSee(__('Pay in cash on pickup'))
+            ->assertSee(__('Pay by card on pickup'))
+            ->assertDontSee(__('Pay online now'));
+
+        $this->expectExceptionMessage(__('This payment method is not available for your order. Please choose another one.'));
+
+        app(CheckoutService::class)->placeOrder(['customer_name' => 'Sam', 'customer_email' => 'sam@example.com'], self::TUESDAY, '18:30', 0, PaymentMethod::Online);
+    }
+
+    public function test_the_mollie_key_is_saved_from_the_settings_page_and_never_shown_again(): void
+    {
+        config(['mollie.key' => null]);
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        Livewire::test(ShopSettingsPage::class)
+            ->set('data.new_mollie_api_key', 'test_abcdefghijklmnopqrstuvwxyz12')
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.new_mollie_api_key', null)
+            ->assertDontSee('test_abcdefghijklmnopqrstuvwxyz12');
+
+        $this->assertSame('test_abcdefghijklmnopqrstuvwxyz12', app(ShopSettings::class)->mollieApiKey());
+
+        Livewire::test(ShopSettingsPage::class)
+            ->set('data.new_mollie_api_key', 'geen-sleutel')
+            ->call('save')
+            ->assertHasFormErrors(['new_mollie_api_key']);
     }
 
     public function test_a_cash_pickup_order_goes_to_the_kitchen_without_mollie(): void

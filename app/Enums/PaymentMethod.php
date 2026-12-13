@@ -35,6 +35,30 @@ enum PaymentMethod: string implements HasLabel
         };
     }
 
+    /**
+     * The choice at checkout, e.g. "Pay by card on pickup".
+     */
+    public function checkoutTitle(FulfilmentType $type): string
+    {
+        return match ($this) {
+            self::Online => __('Pay online now'),
+            self::Cash => __('Pay in cash on pickup'),
+            self::Card => $type === FulfilmentType::Delivery ? __('Pay by card at the door') : __('Pay by card on pickup'),
+        };
+    }
+
+    /**
+     * One line under the choice at checkout that tells the guest what to expect.
+     */
+    public function checkoutDescription(FulfilmentType $type): string
+    {
+        return match ($this) {
+            self::Online => __('With iDEAL, a card and more, safely through Mollie.'),
+            self::Cash => __('You pay at the counter when you collect your order.'),
+            self::Card => $type === FulfilmentType::Delivery ? __('Our driver brings a card terminal.') : __('With your debit card or contactless at the counter.'),
+        };
+    }
+
     public function isPaidOnHandover(): bool
     {
         return $this !== self::Online;

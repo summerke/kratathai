@@ -178,7 +178,25 @@ class ShopSettingsPage extends Page
                     ]),
                 Section::make(__('Payment'))
                     ->icon(Heroicon::OutlinedBanknotes)
+                    ->description(__('Paying in cash or by card on pickup or delivery: see the Pickup and Delivery tabs above.'))
                     ->schema([
+                        Toggle::make('online_payment_enabled')
+                            ->label(__('Guests can pay online'))
+                            ->helperText(fn (ShopSettings $settings): string => $settings->mollieApiKey() === null
+                                ? __('Only offered once a Mollie API key is saved below.')
+                                : __('With iDEAL, cards and more, through Mollie.')),
+                        TextInput::make('new_mollie_api_key')
+                            ->label(__('Mollie API key'))
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('off')
+                            ->placeholder(fn (ShopSettings $settings): string => $settings->hasStoredMollieApiKey() ? __('A key is saved. Fill in a new one to replace it.') : 'live_…')
+                            ->helperText(__('In your Mollie dashboard under Developers → API keys. Use a test_ key to try it out first.'))
+                            ->regex('/^(live|test)_[A-Za-z0-9]{20,}$/')
+                            ->validationMessages(['regex' => __('A Mollie API key starts with live_ or test_.')]),
+                        Toggle::make('forget_mollie_api_key')
+                            ->label(__('Remove the saved key'))
+                            ->visible(fn (ShopSettings $settings): bool => $settings->hasStoredMollieApiKey()),
                         Toggle::make('tips_enabled')
                             ->label(__('Guests can add a tip'))
                             ->helperText(__('Off: no tip question at checkout. On: guests choose an amount; "No tip" is the default.')),
@@ -290,7 +308,15 @@ class ShopSettingsPage extends Page
             }
         }
 
+        if (filled($state['new_mollie_api_key'] ?? null)) {
+            $settings->storeMollieApiKey($state['new_mollie_api_key']);
+        } elseif ($state['forget_mollie_api_key'] ?? false) {
+            $settings->forgetMollieApiKey();
+        }
+
         $settings->update($state);
+        $this->data['new_mollie_api_key'] = null;
+        $this->data['forget_mollie_api_key'] = false;
 
         Notification::make()->title(__('Settings saved'))->success()->send();
     }
