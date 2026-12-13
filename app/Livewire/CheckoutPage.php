@@ -240,7 +240,7 @@ class CheckoutPage extends Component
             $notifications->notifyPlaced($order);
             $cart->clear();
             $this->dispatch('cart-updated');
-            $this->redirectRoute('orders.show', $order, navigate: true);
+            $this->redirect($order->trackingUrl(), navigate: true);
 
             return;
         }

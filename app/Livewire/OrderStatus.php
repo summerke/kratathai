@@ -4,11 +4,15 @@ namespace App\Livewire;
 
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\Cart;
+use App\Services\GuestOrders;
 use App\Services\MolliePaymentService;
 use App\Services\OrderPaymentHandler;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
@@ -20,14 +24,41 @@ class OrderStatus extends Component
 {
     public Order $order;
 
-    public function mount(Order $order): void
+    /**
+     * Whether this visitor may see the order; decided once, on the page request that carries the signature.
+     */
+    #[Locked]
+    public bool $isAllowed = false;
+
+    public function mount(Order $order, GuestOrders $guestOrders): void
     {
         $this->order = $order;
-        $this->refreshStatus();
+        $this->isAllowed = $this->mayView($order, $guestOrders);
+
+        if ($this->isAllowed) {
+            $this->refreshStatus();
+        }
+    }
+
+    /**
+     * Through the signed link from the mail (until a day after the slot), as the guest who placed it in this browser,
+     * as its account holder, or as an admin.
+     */
+    private function mayView(Order $order, GuestOrders $guestOrders): bool
+    {
+        $user = Auth::user();
+
+        return request()->hasValidSignature()
+            || in_array($order->ulid, $guestOrders->ulids(), true)
+            || ($user instanceof User && ($order->user_id === $user->id || $user->is_admin));
     }
 
     public function refreshStatus(): void
     {
+        if (! $this->isAllowed) {
+            return;
+        }
+
         $this->order->refresh();
 
         if ($this->order->payment_status === PaymentStatus::Open && $this->order->mollie_payment_id) {
@@ -53,6 +84,10 @@ class OrderStatus extends Component
 
     public function render(): View
     {
+        if (! $this->isAllowed) {
+            return view('livewire.order-link-expired')->title(__('Link expired'));
+        }
+
         return view('livewire.order-status', [
             'items' => $this->order->items()->get(),
         ])->title(__('Order :number', ['number' => $this->order->number]));

@@ -20,7 +20,7 @@ class MolliePaymentService
                 'value' => Money::toDecimalString($order->total),
             ],
             'description' => __('Order :number', ['number' => $order->number]).' – '.app(ShopSettings::class)->shopName(),
-            'redirectUrl' => route('orders.show', $order),
+            'redirectUrl' => $order->trackingUrl(),
             'webhookUrl' => $this->webhookUrl(),
             'metadata' => [
                 'order_id' => $order->id,

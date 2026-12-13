@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 
 #[Fillable([
     'number', 'user_id', 'status', 'payment_status', 'payment_method', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
@@ -166,6 +167,19 @@ class Order extends Model
     public function slotStartsAt(): Carbon
     {
         return $this->slot_date->copy()->setTimeFromTimeString($this->slot_time);
+    }
+
+    /**
+     * Hours after the slot start that the link in the confirmation mail keeps working.
+     */
+    public const int TRACKING_LINK_HOURS_AFTER_SLOT = 24;
+
+    /**
+     * Signed link to follow the order without an account. It expires a day after the slot, so an old mail no longer opens it.
+     */
+    public function trackingUrl(): string
+    {
+        return URL::temporarySignedRoute('orders.show', $this->slotStartsAt()->addHours(self::TRACKING_LINK_HOURS_AFTER_SLOT), $this);
     }
 
     /**

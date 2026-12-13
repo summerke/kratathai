@@ -21,9 +21,11 @@
 
 **{{ __('Payment method') }}:** {{ $order->paymentMethodLabel() }}
 
-<x-mail::button :url="route('orders.show', $order)">
+<x-mail::button :url="$order->trackingUrl()">
 {{ app(\App\Services\ShopSettings::class)->showsOrderStatus() ? __('Follow your order') : __('View your order') }}
 </x-mail::button>
+
+{{ __('This link works until :date.', ['date' => $order->slotStartsAt()->addHours(\App\Models\Order::TRACKING_LINK_HOURS_AFTER_SLOT)->translatedFormat('l j F, H:i')]) }}
 
 {{ __('Enjoy your meal!') }}<br>
 {{ app(\App\Services\ShopSettings::class)->shopName() }}

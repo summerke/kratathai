@@ -8,8 +8,10 @@ use App\Models\Dish;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\MolliePaymentService;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -40,7 +42,7 @@ class GuestPagesTest extends TestCase
         $order = Order::factory()->paid()->inSlot('2026-12-15', '18:30')->create();
         OrderItem::factory()->for($order)->create(['name' => 'Margherita']);
 
-        $this->get(route('orders.show', $order))
+        $this->get($order->trackingUrl())
             ->assertOk()
             ->assertSee('18:30')
             ->assertSee('Margherita');
@@ -51,16 +53,47 @@ class GuestPagesTest extends TestCase
         $this->mock(MolliePaymentService::class, fn (MockInterface $mock) => $mock->shouldNotReceive('fetchStatus'));
         $order = Order::factory()->paid()->inSlot('2026-12-15', '18:30')->create(['status' => OrderStatus::InKitchen]);
 
-        $this->get(route('orders.show', $order))->assertOk()->assertSee(OrderStatus::InKitchen->getLabel());
+        $this->get($order->trackingUrl())->assertOk()->assertSee(OrderStatus::InKitchen->getLabel());
 
         Setting::put('show_order_status', false);
 
-        $this->get(route('orders.show', $order))
+        $this->get($order->trackingUrl())
             ->assertOk()
             ->assertSee('18:30')
             ->assertDontSee(OrderStatus::InKitchen->getLabel())
             ->assertDontSee(OrderStatus::ReadyForPickup->getLabel())
             ->assertDontSee('wire:poll.15s', false);
+    }
+
+    public function test_a_guest_follows_the_order_through_the_signed_link_until_a_day_after_the_slot(): void
+    {
+        $this->mock(MolliePaymentService::class, fn (MockInterface $mock) => $mock->shouldNotReceive('fetchStatus'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 12:00'));
+        $order = Order::factory()->paid()->inSlot('2026-12-15', '18:30')->create();
+        OrderItem::factory()->for($order)->create(['name' => 'Pad Thai']);
+        $link = $order->trackingUrl();
+
+        $this->get(route('orders.show', $order))->assertOk()->assertSee(__('This link has expired'))->assertDontSee('Pad Thai');
+        $this->get($link.'x')->assertOk()->assertDontSee('Pad Thai');
+        $this->get($link)->assertOk()->assertSee('Pad Thai');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 18:29'));
+        $this->get($link)->assertOk()->assertSee('Pad Thai');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 18:31'));
+        $this->get($link)->assertOk()->assertSee(__('This link has expired'))->assertDontSee('Pad Thai');
+    }
+
+    public function test_the_account_holder_and_an_admin_see_the_order_without_a_link(): void
+    {
+        $this->mock(MolliePaymentService::class, fn (MockInterface $mock) => $mock->shouldNotReceive('fetchStatus'));
+        $owner = User::factory()->create();
+        $order = Order::factory()->paid()->for($owner)->create();
+        OrderItem::factory()->for($order)->create(['name' => 'Pad Thai']);
+
+        $this->actingAs($owner)->get(route('orders.show', $order))->assertSee('Pad Thai');
+        $this->actingAs(User::factory()->create())->get(route('orders.show', $order))->assertDontSee('Pad Thai');
+        $this->actingAs(User::factory()->create(['is_admin' => true]))->get(route('orders.show', $order))->assertSee('Pad Thai');
     }
 
     public function test_the_cart_page_and_admin_login_load(): void

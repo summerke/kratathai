@@ -20,6 +20,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Cart;
 use App\Services\CheckoutService;
+use App\Services\GuestOrders;
 use App\Services\MolliePaymentService;
 use App\Services\OrderFulfilment;
 use App\Services\ShopSettings;
@@ -132,7 +133,7 @@ class PaymentMethodTest extends TestCase
         $this->cart()->choosePickup();
         $this->mock(MolliePaymentService::class, fn (MockInterface $mock) => $mock->shouldNotReceive('createPayment'));
 
-        Livewire::test(CheckoutPage::class)
+        $checkout = Livewire::test(CheckoutPage::class)
             ->set('slotTime', '18:30')
             ->set('customerName', 'Sam Jansen')
             ->set('customerEmail', 'sam@example.com')
@@ -143,6 +144,8 @@ class PaymentMethodTest extends TestCase
             ->assertHasNoErrors();
 
         $order = Order::query()->sole();
+        $checkout->assertRedirect($order->trackingUrl());
+        $this->assertStringContainsString(e($order->trackingUrl()), (new OrderConfirmation($order))->render());
         $this->assertSame([OrderStatus::Paid, PaymentStatus::PayOnHandover, PaymentMethod::Cash], [$order->status, $order->payment_status, $order->payment_method]);
         $this->assertTrue($this->cart()->isEmpty());
         Mail::assertQueued(OrderConfirmation::class, fn (OrderConfirmation $mail): bool => $mail->hasTo('sam@example.com'));
@@ -193,6 +196,8 @@ class PaymentMethodTest extends TestCase
             'payment_method' => PaymentMethod::Card,
             'total' => 2800,
         ]);
+
+        app(GuestOrders::class)->remember($order);
 
         Livewire::test(OrderStatusPage::class, ['order' => $order])
             ->assertSee(__('Thank you for your order!'))
