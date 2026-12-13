@@ -53,6 +53,7 @@ class OrderInfolist
                                     ->schema([
                                         TextEntry::make('notes')->label(__('From the guest'))->placeholder('—'),
                                         TextEntry::make('internal_notes')->label(__('Internal'))->placeholder('—'),
+                                        TextEntry::make('cancellation_reason')->label(__('Reason for cancelling'))->visible(fn (?string $state): bool => filled($state)),
                                     ]),
                             ]),
                         Group::make()

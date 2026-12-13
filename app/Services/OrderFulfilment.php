@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\ShopException;
+use App\Mail\OrderCancelled;
 use App\Mail\OrderOutForDelivery;
 use App\Mail\OrderReadyForPickup;
 use App\Models\Order;
@@ -73,16 +74,25 @@ class OrderFulfilment
 
     /**
      * Cancels the order, which gives its slot place back. A paid order is refunded through Mollie when asked.
+     * The guest gets a mail only for an order that was really placed: an abandoned online payment needs none.
+     * The reason, when given, is kept with the order and told to the guest in that mail.
      */
-    public function cancel(Order $order, bool $refund = false): void
+    public function cancel(Order $order, bool $refund = false, bool $notifyCustomer = true, ?string $reason = null): void
     {
+        $wasPlaced = $order->isConfirmed();
+
         if ($refund && $order->isPaid() && $order->mollie_payment_id) {
             $this->mollie->refund($order);
             $order->payment_status = PaymentStatus::Refunded;
         }
 
         $order->status = OrderStatus::Cancelled;
+        $order->cancellation_reason = filled($reason) ? trim($reason) : null;
         $order->save();
+
+        if ($notifyCustomer && $wasPlaced) {
+            Mail::to($order->customer_email)->queue(new OrderCancelled($order));
+        }
     }
 
     /**

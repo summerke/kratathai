@@ -56,9 +56,19 @@ class ViewOrder extends ViewRecord
                             ->label(__('Refund the payment via Mollie'))
                             ->visible(fn (): bool => $this->record->isPaid())
                             ->default(true),
+                        Textarea::make('reason')
+                            ->label(__('Reason'))
+                            ->helperText(__('Optional. The guest reads it in the cancellation mail.'))
+                            ->placeholder(__('e.g. We have run out of an ingredient for this dish.'))
+                            ->maxLength(500)
+                            ->rows(2),
+                        Toggle::make('notify_customer')
+                            ->label(__('Email the guest'))
+                            ->visible(fn (): bool => $this->record->isConfirmed())
+                            ->default(true),
                     ])
                     ->action(fn (array $data, OrderFulfilment $fulfilment) => $this->run(
-                        fn () => $fulfilment->cancel($this->record, (bool) ($data['refund'] ?? false)),
+                        fn () => $fulfilment->cancel($this->record, (bool) ($data['refund'] ?? false), (bool) ($data['notify_customer'] ?? false), $data['reason'] ?? null),
                         __('Order cancelled'),
                     )),
             ]),

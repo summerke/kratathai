@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\URL;
     'number', 'user_id', 'status', 'payment_status', 'payment_method', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
     'customer_name', 'customer_email', 'customer_phone', 'street', 'house_number', 'postal_code', 'city',
     'delivery_zone_id', 'notes', 'subtotal', 'delivery_cost', 'tip', 'total', 'vat_total', 'mollie_payment_id',
-    'paid_at', 'completed_at', 'internal_notes',
+    'paid_at', 'completed_at', 'internal_notes', 'cancellation_reason',
 ])]
 class Order extends Model
 {
