@@ -24,7 +24,9 @@ class ReservationsTable
 {
     public static function configure(Table $table): Table
     {
+        // New reservation requests appear by themselves, without reloading the page.
         return $table
+            ->poll('10s')
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('date')->orderBy('time'))
             ->defaultGroup(Group::make('date')->label(__('Date'))->getTitleFromRecordUsing(fn (Reservation $record): string => $record->date->translatedFormat('l j F Y'))->collapsible())
             ->columns([

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Widgets\LatestOrders;
 use App\Models\Announcement;
 use App\Models\Dish;
 use App\Models\MenuCardSection;
@@ -10,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminPagesTest extends TestCase
@@ -72,5 +74,21 @@ class AdminPagesTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $this->get(route('filament.admin.resources.orders.index'))->assertOk();
         $this->get(route('filament.admin.resources.reservations.index'))->assertOk();
+    }
+
+    public function test_the_order_and_reservation_lists_refresh_by_themselves(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        Order::factory()->paid()->create();
+
+        $orders = $this->get(route('filament.admin.resources.orders.index'))->assertOk()->getContent();
+        $reservations = $this->get(route('filament.admin.resources.reservations.index'))->assertOk()->getContent();
+
+        foreach ([$orders, $reservations] as $html) {
+            $this->assertStringContainsString('wire:poll.10s', $html);
+        }
+
+        // Dashboard widgets load lazily, so the widget is rendered on its own.
+        Livewire::test(LatestOrders::class)->assertSeeHtml('wire:poll.10s');
     }
 }

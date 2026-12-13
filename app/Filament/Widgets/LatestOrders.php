@@ -18,7 +18,9 @@ class LatestOrders extends TableWidget
 
     public function table(Table $table): Table
     {
+        // New orders appear by themselves on the dashboard.
         return $table
+            ->poll('10s')
             ->heading(__('Today\'s orders'))
             ->query(Order::query()
                 ->confirmed()

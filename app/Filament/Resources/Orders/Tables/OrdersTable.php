@@ -18,7 +18,9 @@ class OrdersTable
 {
     public static function configure(Table $table): Table
     {
+        // New orders appear by themselves, without reloading the page.
         return $table
+            ->poll('10s')
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('number')
