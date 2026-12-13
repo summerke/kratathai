@@ -4,10 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\FulfilmentType;
 use App\Filament\Pages\ShopSettingsPage;
+use App\Mail\TestMail;
 use App\Models\User;
 use App\Services\ShopSettings;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class ShopSettingsPageTest extends TestCase
@@ -60,5 +64,38 @@ class ShopSettingsPageTest extends TestCase
             ->set('data.holidays', ['a' => ['starts_on' => '2027-02-03', 'ends_on' => '2027-01-01', 'message' => '']])
             ->call('save')
             ->assertHasFormErrors(['holidays.a.ends_on']);
+    }
+
+    public function test_a_test_mail_is_sent_right_away_to_the_address_the_admin_chooses(): void
+    {
+        Mail::fake();
+        $this->actingAs(User::factory()->create(['is_admin' => true, 'email' => 'eigenaar@example.com']));
+
+        Livewire::test(ShopSettingsPage::class)
+            ->mountAction('sendTestMail')
+            ->assertActionDataSet(['email' => 'eigenaar@example.com'])
+            ->setActionData(['email' => 'keuken@example.com'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified(__('Test mail sent to :email', ['email' => 'keuken@example.com']));
+
+        Mail::assertSent(TestMail::class, fn (TestMail $mail): bool => $mail->hasTo('keuken@example.com'));
+        Mail::assertNothingQueued();
+    }
+
+    public function test_a_failing_mail_server_shows_why_the_test_mail_failed(): void
+    {
+        Mail::shouldReceive('to')->andThrow(new TransportException('Connection to smtp.strato.com:465 refused'));
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        Livewire::test(ShopSettingsPage::class)
+            ->callAction('sendTestMail', ['email' => 'keuken@example.com'])
+            ->assertNotified(
+                Notification::make()
+                    ->title(__('The test mail could not be sent'))
+                    ->body('Connection to smtp.strato.com:465 refused')
+                    ->danger()
+                    ->persistent(),
+            );
     }
 }

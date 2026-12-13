@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\FulfilmentType;
+use App\Mail\TestMail;
 use App\Services\ShopSettings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -27,6 +28,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 use UnitEnum;
 
 /**
@@ -58,6 +61,38 @@ class ShopSettingsPage extends Page
     public function getTitle(): string
     {
         return __('Settings');
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('sendTestMail')
+                ->label(__('Send test mail'))
+                ->icon(Heroicon::OutlinedEnvelope)
+                ->color('gray')
+                ->modalDescription(fn (): string => in_array(config('mail.default'), ['log', 'array'], true)
+                    ? __('Mail is set to ":mailer" now, so the test mail is only written to the log and does not leave the server.', ['mailer' => config('mail.default')])
+                    : __('Sent from :address right away, so you see at once whether the mail server works.', ['address' => config('mail.from.address')]))
+                ->schema([
+                    TextInput::make('email')->label(__('Send to'))->email()->required()->default(fn (): ?string => auth()->user()?->email),
+                ])
+                ->modalSubmitActionLabel(__('Send'))
+                ->action(function (array $data): void {
+                    try {
+                        Mail::to($data['email'])->send(new TestMail);
+                    } catch (Throwable $exception) {
+                        report($exception);
+                        Notification::make()->title(__('The test mail could not be sent'))->body($exception->getMessage())->danger()->persistent()->send();
+
+                        return;
+                    }
+
+                    Notification::make()->title(__('Test mail sent to :email', ['email' => $data['email']]))->success()->send();
+                }),
+        ];
     }
 
     public function mount(ShopSettings $settings): void
