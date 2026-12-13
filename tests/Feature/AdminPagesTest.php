@@ -38,7 +38,7 @@ class AdminPagesTest extends TestCase
             '/admin/announcements', '/admin/announcements/create', "/admin/announcements/{$popup->id}/edit",
             '/admin/promotions', '/admin/promotions/create',
             '/admin/reservations', '/admin/reservations/create', "/admin/reservations/{$reservation->ulid}/edit",
-            '/admin/users', '/admin/users/create', "/admin/users/".auth()->id()."/edit",
+            '/admin/users', '/admin/users/create', '/admin/users/'.auth()->id().'/edit',
             '/admin/menu-card-sections', '/admin/menu-card-sections/create', "/admin/menu-card-sections/{$section->id}/edit",
         ] as $url) {
             $this->get($url)->assertOk();
@@ -50,5 +50,27 @@ class AdminPagesTest extends TestCase
         $this->get('/admin/kitchen')->assertRedirect('/admin/login');
 
         $this->actingAs(User::factory()->create(['is_admin' => false]))->get('/admin/kitchen')->assertForbidden();
+    }
+
+    public function test_the_admin_can_be_installed_as_an_app_that_opens_on_orders_and_reservations(): void
+    {
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertSee('<link rel="manifest" href="'.asset('admin.webmanifest').'">', false)
+            ->assertSee('admin-sw.js', false);
+
+        $manifest = json_decode((string) file_get_contents(public_path('admin.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame('/admin', $manifest['start_url']);
+        $this->assertSame('standalone', $manifest['display']);
+        $this->assertSame(['/admin/orders', '/admin/reservations', '/admin/kitchen'], array_column($manifest['shortcuts'], 'url'));
+
+        foreach ([...$manifest['icons'], ['src' => '/admin-offline.html'], ['src' => '/admin-sw.js']] as $file) {
+            $this->assertFileExists(public_path(ltrim($file['src'], '/')));
+        }
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->get(route('filament.admin.resources.orders.index'))->assertOk();
+        $this->get(route('filament.admin.resources.reservations.index'))->assertOk();
     }
 }
