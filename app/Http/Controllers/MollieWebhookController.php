@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Services\ActivityLogger;
 use App\Services\MolliePaymentService;
 use App\Services\OrderPaymentHandler;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class MollieWebhookController extends Controller
         $status = PaymentStatus::tryFrom($mollie->fetchStatus($paymentId));
 
         if ($status !== null) {
-            $handler->apply($order, $status);
+            app(ActivityLogger::class)->actingAs('system', 'Mollie', fn () => $handler->apply($order, $status));
         }
 
         return response('OK');

@@ -3,15 +3,19 @@
 namespace App\Models;
 
 use App\Enums\ReservationStatus;
+use App\Observers\ReservationObserver;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
+#[ObservedBy(ReservationObserver::class)]
 #[Fillable(['status', 'date', 'time', 'party_size', 'name', 'email', 'phone', 'notes', 'internal_notes', 'cancelled_at', 'confirmed_at', 'decline_reason'])]
 class Reservation extends Model
 {
@@ -79,5 +83,13 @@ class Reservation extends Model
     public function decisionUrl(): string
     {
         return URL::temporarySignedRoute('reservations.decide', $this->startsAt(), $this);
+    }
+
+    /**
+     * @return MorphMany<ActivityLog, $this>
+     */
+    public function activityLogs(): MorphMany
+    {
+        return $this->morphMany(ActivityLog::class, 'subject')->latest('id');
     }
 }

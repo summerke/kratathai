@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Reservations;
 
 use App\Enums\ReservationStatus;
+use App\Filament\RelationManagers\ActivityLogsRelationManager;
 use App\Filament\Resources\Reservations\Pages\CreateReservation;
 use App\Filament\Resources\Reservations\Pages\EditReservation;
 use App\Filament\Resources\Reservations\Pages\ListReservations;
@@ -79,6 +80,13 @@ class ReservationResource extends Resource
     public static function table(Table $table): Table
     {
         return ReservationsTable::configure($table);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            ActivityLogsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

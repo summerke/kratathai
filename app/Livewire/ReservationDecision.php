@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\ReservationStatus;
 use App\Exceptions\ShopException;
 use App\Models\Reservation;
+use App\Services\ActivityLogger;
 use App\Services\ReservationBooking;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -34,7 +35,7 @@ class ReservationDecision extends Component
     private function decide(callable $change, string $message): void
     {
         try {
-            $change();
+            app(ActivityLogger::class)->actingAs('email', null, $change);
         } catch (ShopException $exception) {
             $this->addError('decision', $exception->getMessage());
 

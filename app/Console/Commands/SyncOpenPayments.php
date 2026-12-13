@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Services\ActivityLogger;
 use App\Services\MolliePaymentService;
 use App\Services\OrderPaymentHandler;
 use App\Services\ShopSettings;
@@ -35,7 +36,7 @@ class SyncOpenPayments extends Command
             }
 
             if ($status !== null && $status !== PaymentStatus::Open) {
-                $handler->apply($order, $status);
+                app(ActivityLogger::class)->actingAs('system', 'Mollie', fn () => $handler->apply($order, $status));
                 $this->line("{$order->number}: {$status->value}");
             }
         }

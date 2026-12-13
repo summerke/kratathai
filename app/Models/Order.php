@@ -6,18 +6,22 @@ use App\Enums\FulfilmentType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Observers\OrderObserver;
 use App\Services\ShopSettings;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
+#[ObservedBy(OrderObserver::class)]
 #[Fillable([
     'number', 'user_id', 'status', 'payment_status', 'payment_method', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
     'customer_name', 'customer_email', 'customer_phone', 'street', 'house_number', 'postal_code', 'city',
@@ -202,5 +206,13 @@ class Order extends Model
                 $order->forceFill(['number' => now()->format('Y').str_pad((string) $order->id, 5, '0', STR_PAD_LEFT)])->saveQuietly();
             }
         });
+    }
+
+    /**
+     * @return MorphMany<ActivityLog, $this>
+     */
+    public function activityLogs(): MorphMany
+    {
+        return $this->morphMany(ActivityLog::class, 'subject')->latest('id');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\Cart;
 use App\Services\GuestOrders;
 use App\Services\MolliePaymentService;
@@ -66,7 +67,7 @@ class OrderStatus extends Component
                 $status = PaymentStatus::tryFrom(app(MolliePaymentService::class)->fetchStatus($this->order->mollie_payment_id));
 
                 if ($status !== null && $status !== PaymentStatus::Open) {
-                    app(OrderPaymentHandler::class)->apply($this->order, $status);
+                    app(ActivityLogger::class)->actingAs('system', 'Mollie', fn () => app(OrderPaymentHandler::class)->apply($this->order, $status));
                 }
             } catch (Throwable $exception) {
                 Log::warning('Could not fetch the Mollie status', ['order' => $this->order->number, 'exception' => $exception]);

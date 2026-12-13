@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Exceptions\ShopException;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\Cart;
 use App\Services\CheckoutService;
 use App\Services\GuestOrders;
@@ -249,7 +250,7 @@ class CheckoutPage extends Component
             $checkoutUrl = $mollie->createPayment($order);
         } catch (Throwable $exception) {
             Log::error('Creating the Mollie payment failed', ['order' => $order->number, 'exception' => $exception]);
-            $order->update(['status' => OrderStatus::Cancelled]);
+            app(ActivityLogger::class)->actingAs('system', 'Mollie', fn () => $order->update(['status' => OrderStatus::Cancelled]));
             $this->dispatch('notify', message: __('Payment could not be started. Please try again in a moment.'), type: 'error');
 
             return;
@@ -276,7 +277,9 @@ class CheckoutPage extends Component
             ->where('ulid', $ulid)
             ->where('status', OrderStatus::Pending)
             ->where('payment_status', PaymentStatus::Open)
-            ->update(['status' => OrderStatus::Cancelled]);
+            ->first()
+            // One model save rather than a query update, so the order's log shows it.
+            ?->update(['status' => OrderStatus::Cancelled]);
     }
 
     public function render(Cart $cart, ShopSettings $settings, SlotPlanner $planner): View
