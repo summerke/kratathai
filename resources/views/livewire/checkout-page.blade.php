@@ -3,6 +3,11 @@
     <h1 class="text-4xl font-semibold sm:text-5xl">{{ __('Checkout') }}</h1>
 
     <form wire:submit="placeOrder" class="mt-10 grid gap-10 lg:grid-cols-12" novalidate>
+        {{-- Honeypot: off-screen and skipped by keyboard and screen readers, so only bots fill it in. --}}
+        <div class="absolute -left-[9999px] size-px overflow-hidden" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" type="text" wire:model="website" tabindex="-1" autocomplete="off">
+        </div>
         <div class="space-y-10 lg:col-span-7">
             <section aria-labelledby="slot-heading">
                 <h2 id="slot-heading" class="text-xl font-semibold">{{ $isDelivery ? __('When should we deliver?') : __('When will you pick up?') }}</h2>
@@ -46,7 +51,7 @@
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
                     <x-shop.field :label="__('Name')" name="customerName" autocomplete="name" class="sm:col-span-2" />
                     <x-shop.field :label="__('Email address')" name="customerEmail" type="email" autocomplete="email" inputmode="email" />
-                    <x-shop.field :label="__('Phone number')" name="customerPhone" type="tel" autocomplete="tel" :optional="! $isDelivery" />
+                    <x-shop.field :label="__('Phone number')" name="customerPhone" type="tel" autocomplete="tel" :optional="! $isDelivery && ! $paysOnHandover" />
                 </div>
             </section>
 

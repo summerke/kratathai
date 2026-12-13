@@ -38,6 +38,67 @@ class SecurityTest extends TestCase
         $this->assertSame(5, Order::query()->count());
     }
 
+    public function test_a_bot_that_fills_in_the_hidden_field_or_sends_the_form_at_once_places_no_order(): void
+    {
+        $this->readyToCheckOut();
+
+        $this->checkout(['website' => 'https://spam.example'])->assertNoRedirect()->assertDispatched('notify', type: 'error');
+
+        Livewire::test(CheckoutPage::class)
+            ->set('slotTime', '18:00')
+            ->set('customerName', 'Sam')
+            ->set('customerEmail', 'sam@example.com')
+            ->call('placeOrder')
+            ->assertNoRedirect();
+
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_paying_on_pickup_needs_a_phone_number(): void
+    {
+        $this->readyToCheckOut();
+        Setting::put('pickup_cash_enabled', true);
+
+        $this->checkout(['paymentMethod' => 'cash'])->assertHasErrors(['customerPhone' => 'required']);
+        $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => 'bel me'])->assertHasErrors(['customerPhone' => 'regex']);
+
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_one_guest_can_not_keep_placing_orders_to_pay_on_pickup(): void
+    {
+        $this->readyToCheckOut();
+        Setting::put('pickup_cash_enabled', true);
+
+        $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => '0612345678'])->assertHasNoErrors();
+        $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => '0612345678'])->assertHasNoErrors();
+        $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => '0612345678', 'customerEmail' => 'ander@example.com'])
+            ->assertDispatched('notify', type: 'error');
+
+        $this->assertSame(2, Order::query()->count());
+
+        // Once the kitchen has handed over the earlier orders, the guest can order again.
+        Order::query()->update(['status' => OrderStatus::Completed]);
+
+        $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => '0612345678'])->assertHasNoErrors();
+        $this->assertSame(3, Order::query()->count());
+    }
+
+    public function test_one_ip_address_can_place_only_a_few_orders_to_pay_on_pickup_per_hour(): void
+    {
+        $this->readyToCheckOut();
+        Setting::put('pickup_cash_enabled', true);
+
+        foreach (range(1, 3) as $guest) {
+            $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => "061234567{$guest}", 'customerEmail' => "gast{$guest}@example.com"])->assertHasNoErrors();
+            $this->travel(11)->minutes();
+        }
+
+        $this->checkout(['paymentMethod' => 'cash', 'customerPhone' => '0612345674', 'customerEmail' => 'gast4@example.com'])
+            ->assertDispatched('notify', type: 'error');
+        $this->assertSame(3, Order::query()->count());
+    }
+
     public function test_paying_again_gives_up_the_place_of_the_earlier_unpaid_order(): void
     {
         $this->readyToCheckOut();
@@ -123,12 +184,18 @@ class SecurityTest extends TestCase
         $this->mock(MolliePaymentService::class, fn (MockInterface $mock) => $mock->shouldReceive('createPayment')->andReturn('https://www.mollie.com/checkout/test'));
     }
 
-    private function checkout(): Testable
+    /**
+     * @param  array<string, string>  $fields
+     */
+    private function checkout(array $fields = []): Testable
     {
+        // An order paid on pickup empties the cart, so every attempt starts with a dish in it.
+        if (app(Cart::class)->isEmpty()) {
+            app(Cart::class)->add(Dish::factory()->create());
+        }
+
         return Livewire::test(CheckoutPage::class)
-            ->set('slotTime', '18:00')
-            ->set('customerName', 'Sam')
-            ->set('customerEmail', 'sam@example.com')
-            ->call('placeOrder');
+            ->set(['slotTime' => '18:00', 'customerName' => 'Sam', 'customerEmail' => 'sam@example.com', ...$fields])
+            ->placeOrderAfterFillingIn();
     }
 }

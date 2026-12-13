@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
@@ -33,6 +34,24 @@ class CheckoutPage extends Component
      * could fill every slot of the evening.
      */
     private const int ORDERS_PER_IP = 5;
+
+    /**
+     * Orders paid on handover one IP address can place per hour: they go to the kitchen without a payment.
+     */
+    private const int HANDOVER_ORDERS_PER_IP_PER_HOUR = 3;
+
+    /**
+     * A person needs at least this many seconds to fill in the form; a script that is faster is refused.
+     */
+    private const int MIN_SECONDS_TO_FILL_IN = 3;
+
+    /**
+     * Honeypot: hidden from people, so only a bot fills it in.
+     */
+    public string $website = '';
+
+    #[Locked]
+    public int $formOpenedAt = 0;
 
     public string $slotDate = '';
 
@@ -69,6 +88,7 @@ class CheckoutPage extends Component
             return;
         }
 
+        $this->formOpenedAt = now()->getTimestamp();
         $this->fill(session('checkout.customer', []));
         $this->fillFromAccount();
 
@@ -114,13 +134,14 @@ class CheckoutPage extends Component
     protected function rules(): array
     {
         $isDelivery = app(Cart::class)->fulfilmentType() === FulfilmentType::Delivery;
+        $paysOnHandover = PaymentMethod::tryFrom($this->paymentMethod)?->isPaidOnHandover() ?? false;
 
         return [
             'slotDate' => ['required', 'date_format:Y-m-d'],
             'slotTime' => ['required', 'date_format:H:i'],
             'customerName' => ['required', 'string', 'max:255'],
             'customerEmail' => ['required', 'email', 'max:255'],
-            'customerPhone' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:30'],
+            'customerPhone' => [Rule::requiredIf($isDelivery || $paysOnHandover), 'nullable', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{8,}$/'],
             'street' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:255'],
             'houseNumber' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:20'],
             'city' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:255'],
@@ -153,6 +174,8 @@ class CheckoutPage extends Component
     {
         return [
             'slotTime.required' => __('Choose a time.'),
+            'customerPhone.required' => __('Fill in your phone number, so we can reach you about your order.'),
+            'customerPhone.regex' => __('Fill in a valid phone number.'),
         ];
     }
 
@@ -160,9 +183,17 @@ class CheckoutPage extends Component
     {
         $this->validate();
 
-        $throttleKey = 'checkout|'.request()->ip();
+        if ($this->website !== '' || now()->getTimestamp() - $this->formOpenedAt < self::MIN_SECONDS_TO_FILL_IN) {
+            $this->dispatch('notify', message: __('Your order could not be placed. Please check your details and try again.'), type: 'error');
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::ORDERS_PER_IP)) {
+            return;
+        }
+
+        $throttleKey = 'checkout|'.request()->ip();
+        $handoverThrottleKey = 'checkout-handover|'.request()->ip();
+        $paysOnHandover = PaymentMethod::from($this->paymentMethod)->isPaidOnHandover();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::ORDERS_PER_IP) || ($paysOnHandover && RateLimiter::tooManyAttempts($handoverThrottleKey, self::HANDOVER_ORDERS_PER_IP_PER_HOUR))) {
             $this->dispatch('notify', message: __('Too many orders in a short time. Please try again in a few minutes.'), type: 'error');
 
             return;
@@ -196,6 +227,10 @@ class CheckoutPage extends Component
         }
 
         RateLimiter::hit($throttleKey, 600);
+
+        if ($paysOnHandover) {
+            RateLimiter::hit($handoverThrottleKey, 3600);
+        }
 
         if ($order->user_id === null) {
             $guestOrders->remember($order);

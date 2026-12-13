@@ -136,9 +136,10 @@ class PaymentMethodTest extends TestCase
             ->set('slotTime', '18:30')
             ->set('customerName', 'Sam Jansen')
             ->set('customerEmail', 'sam@example.com')
+            ->set('customerPhone', '06 12345678')
             ->set('paymentMethod', 'cash')
             ->assertSee(__('Place order'))
-            ->call('placeOrder')
+            ->placeOrderAfterFillingIn()
             ->assertHasNoErrors();
 
         $order = Order::query()->sole();

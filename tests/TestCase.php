@@ -4,6 +4,8 @@ namespace Tests;
 
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Foundation\Testing\Wormhole;
+use Livewire\Features\SupportTesting\Testable;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -22,5 +24,17 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $app;
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Checkout refuses a form sent faster than a person can fill it in, so tests wait like a guest would.
+        Testable::macro('placeOrderAfterFillingIn', function (): Testable {
+            (new Wormhole(5))->seconds();
+
+            return $this->call('placeOrder');
+        });
     }
 }

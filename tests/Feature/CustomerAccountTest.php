@@ -175,7 +175,7 @@ class CustomerAccountTest extends TestCase
             ->assertSet('customerEmail', 'sam@example.com')
             ->assertSet('customerPhone', '0612345678')
             ->set('slotTime', '18:00')
-            ->call('placeOrder')
+            ->placeOrderAfterFillingIn()
             ->assertHasNoErrors();
 
         $this->assertSame(2, $user->orders()->count());

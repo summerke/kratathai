@@ -63,7 +63,7 @@ class CheckoutTest extends TestCase
             ->set('slotTime', '18:30')
             ->set('customerName', 'Sam Jansen')
             ->set('customerEmail', 'sam@example.com')
-            ->call('placeOrder')
+            ->placeOrderAfterFillingIn()
             ->assertHasNoErrors()
             ->assertRedirect('https://www.mollie.com/checkout/test');
 
@@ -173,7 +173,7 @@ class CheckoutTest extends TestCase
             ->set('slotTime', '18:00')
             ->set('customerName', 'Sam')
             ->set('customerEmail', 'sam@example.com')
-            ->call('placeOrder')
+            ->placeOrderAfterFillingIn()
             ->assertHasErrors(['customerPhone', 'street', 'houseNumber', 'city']);
 
         $this->assertSame(0, Order::query()->count());
@@ -285,7 +285,7 @@ class CheckoutTest extends TestCase
             ->set('slotTime', '18:00')
             ->set('customerName', 'Sam')
             ->set('customerEmail', 'sam@example.com')
-            ->call('placeOrder')
+            ->placeOrderAfterFillingIn()
             ->assertDispatched('notify')
             ->assertNoRedirect();
 

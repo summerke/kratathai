@@ -21,6 +21,12 @@ class CheckoutService
      */
     public const int MAX_TIP = 5000;
 
+    /**
+     * Open orders paid on handover that one email address or phone number can have within a day. Such an order goes
+     * to the kitchen without a payment, so this keeps one person from flooding the kitchen with orders nobody collects.
+     */
+    public const int OPEN_HANDOVER_ORDERS_PER_GUEST = 2;
+
     public function __construct(
         private readonly Cart $cart,
         private readonly ShopSettings $settings,
@@ -53,6 +59,10 @@ class CheckoutService
 
         if (! in_array($paymentMethod, $this->settings->paymentMethodsFor($type), true)) {
             throw new ShopException(__('This payment method is not available for your order. Please choose another one.'));
+        }
+
+        if ($paymentMethod->isPaidOnHandover()) {
+            $this->guardAgainstRepeatedHandoverOrders($customer);
         }
 
         $subtotal = $lines->sum(fn (CartLine $line): int => $line->total());
@@ -140,5 +150,28 @@ class CheckoutService
             ->sum();
 
         return $dishesVat + $deliveryVat;
+    }
+
+    /**
+     * @param  array{customer_email: string, customer_phone?: ?string}  $customer
+     *
+     * @throws ShopException
+     */
+    private function guardAgainstRepeatedHandoverOrders(array $customer): void
+    {
+        if (blank($customer['customer_phone'] ?? null)) {
+            throw new ShopException(__('A phone number is required when you pay on pickup or delivery.'));
+        }
+
+        $openOrders = Order::query()
+            ->where('payment_method', '!=', PaymentMethod::Online)
+            ->whereIn('status', OrderStatus::open())
+            ->where('created_at', '>=', now()->subDay())
+            ->where(fn ($query) => $query->where('customer_email', $customer['customer_email'])->orWhere('customer_phone', $customer['customer_phone']))
+            ->count();
+
+        if ($openOrders >= self::OPEN_HANDOVER_ORDERS_PER_GUEST) {
+            throw new ShopException(__('You already have :count open orders to pay on pickup or delivery. Please call us if you would like to order more.', ['count' => $openOrders]));
+        }
     }
 }
