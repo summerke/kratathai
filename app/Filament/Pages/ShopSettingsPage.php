@@ -164,7 +164,7 @@ class ShopSettingsPage extends Page
                                     ->columns(2)
                                     ->schema([
                                         Toggle::make('pickup_enabled')->label(__('Guests can order for pickup'))->columnSpanFull(),
-                                        Toggle::make('pickup_cash_enabled')->label(__('Guests can pay in cash on pickup'))->helperText(__('Besides paying online. The kitchen screen shows the amount to collect.')),
+                                        Toggle::make('pickup_cash_enabled')->label(__('Guests can pay in cash on pickup'))->helperText(__('The kitchen screen shows the amount to collect.')),
                                         Toggle::make('pickup_card_enabled')->label(__('Guests can pay by card on pickup')),
                                         TextInput::make('pickup_slot_minutes')->label(__('Pickup slot length'))->suffix(__('min'))->numeric()->integer()->minValue(5)->maxValue(120)->required(),
                                         TextInput::make('pickup_slot_capacity')->label(__('Maximum per pickup slot'))->helperText(__('Orders per slot, unless a weekday below says otherwise.'))->numeric()->integer()->minValue(0)->required(),
