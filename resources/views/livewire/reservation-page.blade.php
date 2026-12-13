@@ -116,7 +116,6 @@
                     <ul class="mt-3 space-y-2 text-sm text-ink-soft" role="list">
                         <li class="flex gap-2"><span class="text-gold" aria-hidden="true">◆</span> {{ __('Your reservation is confirmed right away by email.') }}</li>
                         <li class="flex gap-2"><span class="text-gold" aria-hidden="true">◆</span> {{ __('Cancelling is possible through the link in that email.') }}</li>
-                        <li class="flex gap-2"><span class="text-gold" aria-hidden="true">◆</span> {{ __('Japanese BBQ or Thai hotpot? Mention it in the notes.') }}</li>
                     </ul>
                 </div>
                 @if ($settings->showOpeningHours())
