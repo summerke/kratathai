@@ -36,7 +36,7 @@
                     </div>
                 @else
                     <div class="mx-auto grid aspect-square max-w-sm place-items-center rounded-full border-[18px] border-brand-red/80 bg-ink-soft/40 shadow-2xl">
-                        <x-shop.logo :shop-name="$settings->shopName()" inverted class="scale-[2.2]" />
+                        <x-shop.logo :shop-name="$settings->shopName()" inverted class="h-48" />
                     </div>
                 @endif
             </div>

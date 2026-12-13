@@ -120,7 +120,7 @@
         </div>
 
         <aside class="lg:col-span-5">
-            <div class="card bg-surface p-6 lg:sticky lg:top-24">
+            <div class="card bg-surface p-6 lg:sticky lg:top-28">
                 <h2 class="text-lg font-semibold">{{ __('Your order') }}</h2>
                 <p class="mt-1 text-sm text-subtle">{{ $type->getLabel() }}@if ($slotTime !== '' && $slotDate !== '') · {{ \Illuminate\Support\Carbon::parse($slotDate.' '.$slotTime)->translatedFormat('l j F, H:i') }}@endif</p>
                 <ul class="mt-4 divide-y divide-line" role="list">

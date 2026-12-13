@@ -9,9 +9,9 @@
     ];
 @endphp
 <header x-data="{ open: false }" @keydown.escape.window="open = false" class="sticky top-0 z-40 border-b border-line/70 bg-cream/90 backdrop-blur supports-[backdrop-filter]:bg-cream/80">
-    <div class="container-shop flex h-16 items-center gap-4 sm:h-18">
+    <div class="container-shop flex h-20 items-center gap-4 sm:h-24">
         <a href="{{ route('home') }}" wire:navigate class="rounded-lg" aria-label="{{ $shopName }}, {{ __('home') }}">
-            <x-shop.logo :shop-name="$shopName" />
+            <x-shop.logo :shop-name="$shopName" class="h-16 sm:h-20" />
         </a>
 
         <nav class="ml-6 hidden items-center gap-1 lg:flex" aria-label="{{ __('Main navigation') }}">

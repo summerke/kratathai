@@ -32,6 +32,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName(fn (): string => app(ShopSettings::class)->shopName())
+            ->brandLogo(fn (): string => asset('images/logo-krata-thai.webp'))
+            ->brandLogoHeight('3.5rem')
+            ->favicon(asset('favicon.ico'))
             ->colors([
                 'primary' => Color::hex('#d41f26'),
             ])

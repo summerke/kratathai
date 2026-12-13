@@ -48,7 +48,7 @@
                 @endif
 
                 <div class="px-6 pb-8 pt-8 text-center sm:px-10">
-                    <x-shop.logo :shop-name="app(\App\Services\ShopSettings::class)->shopName()" class="mx-auto justify-center" />
+                    <x-shop.logo :shop-name="app(\App\Services\ShopSettings::class)->shopName()" class="mx-auto h-24 justify-center" />
                     <h2 id="popup-title" class="mt-5 font-display text-3xl font-bold text-accent text-balance sm:text-4xl">{{ $popup->title }}</h2>
                     <div class="ornament mx-auto mt-4 max-w-40" aria-hidden="true"></div>
                     @if ($popup->body)

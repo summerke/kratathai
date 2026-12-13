@@ -28,7 +28,7 @@
         </div>
     </section>
 
-    <div id="menu" class="container-shop grid scroll-mt-20 gap-10 py-10 lg:grid-cols-12">
+    <div id="menu" class="container-shop grid scroll-mt-24 gap-10 sm:scroll-mt-28 py-10 lg:grid-cols-12">
         <div class="min-w-0 lg:col-span-8">
             <div class="relative mb-6">
                 <label for="menu-search" class="sr-only">{{ __('Search the menu') }}</label>
@@ -48,7 +48,7 @@
                 </div>
             @else
                 @if ($promotionDishes->isNotEmpty())
-                    <section id="acties" class="scroll-mt-32 pb-10" aria-labelledby="promotions-heading">
+                    <section id="acties" class="scroll-mt-40 pb-10 sm:scroll-mt-44" aria-labelledby="promotions-heading">
                         <h2 id="promotions-heading" class="text-3xl font-bold text-accent">{{ __('Promotions') }}</h2>
                         <p class="mt-1 text-subtle">
                             {{ $promotionItems->map->promotion->unique('id')->map(fn ($promotion) => $promotion->name.' · '.$promotion->periodLabel())->join(' — ') }}
@@ -64,7 +64,7 @@
                 @endif
 
                 @if ($favorites->isNotEmpty())
-                    <section id="favorieten" class="scroll-mt-32 pb-10" aria-labelledby="favorites-heading">
+                    <section id="favorieten" class="scroll-mt-40 pb-10 sm:scroll-mt-44" aria-labelledby="favorites-heading">
                         <h2 id="favorites-heading" class="flex items-center gap-2 text-3xl font-bold">
                             <svg class="size-7 text-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001a.752.752 0 0 1-.704 0l-.003-.001Z" /></svg>
                             {{ __('Your favourites') }}
@@ -79,7 +79,7 @@
                     </section>
                 @endif
 
-                <nav class="sticky top-16 z-30 -mx-4 mb-8 overflow-x-auto bg-cream/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0" aria-label="{{ __('Categories') }}">
+                <nav class="sticky top-20 z-30 -mx-4 sm:top-24 mb-8 overflow-x-auto bg-cream/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0" aria-label="{{ __('Categories') }}">
                     <ul class="flex gap-2 whitespace-nowrap">
                         @foreach ($categories as $category)
                             <li><a href="#{{ $category->slug }}" class="inline-block rounded-full bg-white px-5 py-2.5 text-sm font-semibold shadow-sm ring-1 ring-line transition hover:bg-ink hover:text-cream hover:ring-ink">{{ $category->name }}</a></li>
@@ -88,7 +88,7 @@
                 </nav>
 
                 @foreach ($categories as $category)
-                    <section id="{{ $category->slug }}" class="scroll-mt-32 pb-10" aria-labelledby="category-{{ $category->id }}" wire:key="category-{{ $category->id }}">
+                    <section id="{{ $category->slug }}" class="scroll-mt-40 pb-10 sm:scroll-mt-44" aria-labelledby="category-{{ $category->id }}" wire:key="category-{{ $category->id }}">
                         <div class="flex flex-wrap items-baseline gap-x-3">
                             <h2 id="category-{{ $category->id }}" class="text-3xl font-bold">{{ $category->name }}</h2>
                             @if ($category->hasDaypart())
@@ -112,7 +112,7 @@
         </div>
 
         <aside class="hidden lg:col-span-4 lg:block">
-            <div class="sticky top-24 space-y-4">
+            <div class="sticky top-28 space-y-4">
                 <livewire:fulfilment-chooser />
                 <livewire:order-summary />
             </div>

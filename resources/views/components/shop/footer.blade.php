@@ -4,7 +4,7 @@
     <div class="h-1.5 bg-gradient-to-r from-brand-red via-gold to-brand-red" aria-hidden="true"></div>
     <div class="container-shop grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-            <x-shop.logo :shop-name="$settings->shopName()" inverted />
+            <x-shop.logo :shop-name="$settings->shopName()" inverted class="h-24" />
             <p class="mt-4 max-w-xs text-sm text-subtle">{{ $settings->get('shop_tagline') ?? __('Thai food in the heart of Deurne.') }}</p>
             @if ($settings->onlinePaymentAvailable())
                 <p class="mt-6 flex items-center gap-2 text-sm text-subtle">

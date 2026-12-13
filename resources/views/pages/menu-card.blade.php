@@ -17,7 +17,7 @@
         </div>
     @else
         {{-- Jump to a section; sticks under the header while scrolling. --}}
-        <nav class="sticky top-16 z-30 border-b border-line/70 bg-cream/95 backdrop-blur sm:top-18" aria-label="{{ __('Menu card sections') }}">
+        <nav class="sticky top-20 z-30 border-b border-line/70 bg-cream/95 backdrop-blur sm:top-24" aria-label="{{ __('Menu card sections') }}">
             <ul class="container-shop flex gap-2 overflow-x-auto py-3 [scrollbar-width:none]" role="list">
                 @foreach ($sections as $section)
                     <li class="shrink-0">
@@ -30,7 +30,7 @@
         <div class="container-shop py-12 sm:py-16">
             <div class="mx-auto max-w-4xl space-y-16">
                 @foreach ($sections as $section)
-                    <section id="kaart-{{ $section->id }}" class="scroll-mt-36" aria-labelledby="kaart-{{ $section->id }}-heading">
+                    <section id="kaart-{{ $section->id }}" class="scroll-mt-40 sm:scroll-mt-44" aria-labelledby="kaart-{{ $section->id }}-heading">
                         <div class="text-center">
                             <h2 id="kaart-{{ $section->id }}-heading" class="text-3xl font-bold sm:text-4xl">{{ $section->name }}</h2>
                             <div class="ornament mx-auto mt-4 max-w-xs" aria-hidden="true">
