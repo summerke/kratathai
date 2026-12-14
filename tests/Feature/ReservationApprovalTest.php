@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ReservationStatus;
+use App\Filament\Resources\Reservations\Pages\EditReservation;
 use App\Filament\Resources\Reservations\Pages\ListReservations;
 use App\Livewire\ReservationDecision;
 use App\Mail\NewReservationReceived;
@@ -123,6 +124,21 @@ class ReservationApprovalTest extends TestCase
         Livewire::test(ListReservations::class)->callAction('reopenDay', ['date' => '2026-12-18']);
 
         $this->assertSame(['2026-12-15'], $settings->closedReservationDates());
+    }
+
+    public function test_a_cancelled_reservation_can_not_be_put_back_to_awaiting_confirmation_by_hand(): void
+    {
+        Mail::fake();
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $reservation = $this->book();
+        app(ReservationBooking::class)->cancelByGuest($reservation);
+
+        Livewire::test(EditReservation::class, ['record' => $reservation->getRouteKey()])
+            ->fillForm(['status' => ReservationStatus::Pending->value])
+            ->call('save')
+            ->assertHasFormErrors(['status']);
+
+        $this->assertSame(ReservationStatus::Cancelled, $reservation->fresh()->status);
     }
 
     public function test_without_the_setting_a_reservation_is_confirmed_right_away(): void

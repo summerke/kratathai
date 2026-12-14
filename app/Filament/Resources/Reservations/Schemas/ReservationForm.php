@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Reservations\Schemas;
 
 use App\Enums\ReservationStatus;
+use App\Models\Reservation;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -28,7 +29,14 @@ class ReservationForm
                         DatePicker::make('date')->label(__('Date'))->native(false)->displayFormat('l j F Y')->required(),
                         TimePicker::make('time')->label(__('Time'))->seconds(false)->format('H:i')->required(),
                         TextInput::make('party_size')->label(__('Persons'))->numeric()->integer()->minValue(1)->maxValue(200)->default(2)->required(),
-                        Select::make('status')->label(__('Status'))->options(ReservationStatus::class)->default(ReservationStatus::Confirmed)->required(),
+                        // "Awaiting confirmation" belongs to a guest's request only; it can not be chosen by hand.
+                        Select::make('status')->label(__('Status'))
+                            ->options(fn (?Reservation $record): array => collect(ReservationStatus::cases())
+                                ->reject(fn (ReservationStatus $status): bool => $status === ReservationStatus::Pending && $record?->status !== ReservationStatus::Pending)
+                                ->mapWithKeys(fn (ReservationStatus $status): array => [$status->value => $status->getLabel()])
+                                ->all())
+                            ->default(ReservationStatus::Confirmed->value)
+                            ->required(),
                     ]),
                 Section::make(__('Guest'))
                     ->columns(3)
