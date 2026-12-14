@@ -18,6 +18,16 @@ class SlotConcurrencyTest extends TestCase
 {
     use DatabaseTruncation;
 
+    /**
+     * The committed orders would otherwise stay in the test database and show up in later tests that use the same date.
+     */
+    protected function tearDown(): void
+    {
+        $this->truncateTablesForAllConnections();
+
+        parent::tearDown();
+    }
+
     public function test_simultaneous_orders_never_go_over_the_slot_maximum(): void
     {
         Setting::put('opening_hours', array_map(fn (int $day): array => ['day' => $day, 'is_open' => true, 'opens' => '10:00', 'closes' => '22:00'], range(1, 7)));
