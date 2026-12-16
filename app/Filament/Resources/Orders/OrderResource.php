@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders;
 
 use App\Enums\OrderStatus;
 use App\Filament\RelationManagers\ActivityLogsRelationManager;
+use App\Filament\RelationManagers\MailLogsRelationManager;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
@@ -75,6 +76,7 @@ class OrderResource extends Resource
     {
         return [
             ActivityLogsRelationManager::class,
+            MailLogsRelationManager::class,
         ];
     }
 

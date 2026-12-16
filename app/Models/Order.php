@@ -215,4 +215,14 @@ class Order extends Model
     {
         return $this->morphMany(ActivityLog::class, 'subject')->latest('id');
     }
+
+    /**
+     * The emails sent about this order.
+     *
+     * @return MorphMany<MailLog, $this>
+     */
+    public function mailLogs(): MorphMany
+    {
+        return $this->morphMany(MailLog::class, 'related')->latest('id');
+    }
 }

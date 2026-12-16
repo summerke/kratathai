@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\FulfilmentType;
 use App\Mail\TestMail;
+use App\Services\MailLogger;
 use App\Services\ShopSettings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -85,6 +86,7 @@ class ShopSettingsPage extends Page
                         Mail::to($data['email'])->send(new TestMail);
                     } catch (Throwable $exception) {
                         report($exception);
+                        app(MailLogger::class)->logFailed((new TestMail)->to($data['email']), $exception);
                         Notification::make()->title(__('The test mail could not be sent'))->body($exception->getMessage())->danger()->persistent()->send();
 
                         return;

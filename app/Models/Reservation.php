@@ -92,4 +92,14 @@ class Reservation extends Model
     {
         return $this->morphMany(ActivityLog::class, 'subject')->latest('id');
     }
+
+    /**
+     * The emails sent about this reservation.
+     *
+     * @return MorphMany<MailLog, $this>
+     */
+    public function mailLogs(): MorphMany
+    {
+        return $this->morphMany(MailLog::class, 'related')->latest('id');
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Reservations;
 
 use App\Enums\ReservationStatus;
 use App\Filament\RelationManagers\ActivityLogsRelationManager;
+use App\Filament\RelationManagers\MailLogsRelationManager;
 use App\Filament\Resources\Reservations\Pages\CreateReservation;
 use App\Filament\Resources\Reservations\Pages\EditReservation;
 use App\Filament\Resources\Reservations\Pages\ListReservations;
@@ -86,6 +87,7 @@ class ReservationResource extends Resource
     {
         return [
             ActivityLogsRelationManager::class,
+            MailLogsRelationManager::class,
         ];
     }
 
