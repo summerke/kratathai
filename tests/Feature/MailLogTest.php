@@ -16,6 +16,8 @@ use App\Models\Order;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
@@ -129,6 +131,26 @@ class MailLogTest extends TestCase
         Livewire::test(MailLogsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
             ->assertCanSeeTableRecords($order->mailLogs)
             ->assertCanNotSeeTableRecords([$other]);
+    }
+
+    public function test_the_nightly_clean_up_deletes_mails_older_than_twelve_months(): void
+    {
+        $this->travelTo('2026-12-16 03:30:00');
+        $expired = MailLog::factory()->create(['created_at' => '2025-12-16 03:00:00']);
+        $kept = MailLog::factory()->create(['created_at' => '2025-12-16 04:00:00']);
+
+        $this->artisan('model:prune', ['--model' => [MailLog::class]])->assertSuccessful();
+
+        $this->assertModelMissing($expired);
+        $this->assertModelExists($kept);
+    }
+
+    public function test_the_clean_up_is_scheduled_every_night(): void
+    {
+        $cleanUps = collect(app(Schedule::class)->events())
+            ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'model:prune') && str_contains((string) $event->command, 'MailLog'));
+
+        $this->assertSame(['30 3 * * *'], $cleanUps->pluck('expression')->values()->all());
     }
 
     private function breakTheMailServer(): void

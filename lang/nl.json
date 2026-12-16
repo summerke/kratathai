@@ -1,6 +1,6 @@
 {
     "\":group\": :hint.": "\":group\": :hint.",
-    "\"Sent\" means the mail server accepted the email. Whether it arrived can not be seen here.": "\"Verstuurd\" betekent dat de mailserver de e-mail heeft aangenomen. Of hij ook is aangekomen, is hier niet te zien.",
+    "\"Sent\" means the mail server accepted the email. Whether it arrived can not be seen here. Emails stay in this list for :months months.": "\"Verstuurd\" betekent dat de mailserver de e-mail heeft aangenomen. Of hij ook is aangekomen, is hier niet te zien. E-mails blijven :months maanden in deze lijst staan.",
     ", free from :amount": ", gratis vanaf :amount",
     "0 = optional": "0 = optioneel",
     "0 = today only, 2 = today and the next two days.": "0 = alleen vandaag, 2 = vandaag en de twee dagen erna.",

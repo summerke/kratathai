@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MailLogs\Pages;
 
 use App\Filament\Resources\MailLogs\MailLogResource;
+use App\Models\MailLog;
 use Filament\Resources\Pages\ListRecords;
 
 class ListMailLogs extends ListRecords
@@ -16,6 +17,6 @@ class ListMailLogs extends ListRecords
 
     public function getSubheading(): string
     {
-        return __('"Sent" means the mail server accepted the email. Whether it arrived can not be seen here.');
+        return __('"Sent" means the mail server accepted the email. Whether it arrived can not be seen here. Emails stay in this list for :months months.', ['months' => MailLog::MONTHS_KEPT]);
     }
 }

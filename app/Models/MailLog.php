@@ -17,7 +17,9 @@ use App\Mail\TestMail;
 use Database\Factories\MailLogFactory;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -29,9 +31,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class MailLog extends Model
 {
     /** @use HasFactory<MailLogFactory> */
-    use HasFactory;
+    use HasFactory, MassPrunable;
 
     public const UPDATED_AT = null;
+
+    /** The log holds email addresses of guests, so it is not kept longer than needed. */
+    public const MONTHS_KEPT = 12;
 
     /**
      * @return array<string, string>
@@ -42,6 +47,16 @@ class MailLog extends Model
             'status' => MailStatus::class,
             'created_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The mails that `model:prune` deletes every night.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subMonths(self::MONTHS_KEPT));
     }
 
     /**
