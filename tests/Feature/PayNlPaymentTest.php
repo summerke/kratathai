@@ -72,6 +72,19 @@ class PayNlPaymentTest extends TestCase
         Mail::assertQueued(OrderConfirmation::class, 1);
     }
 
+    public function test_a_late_paid_report_does_not_revive_a_refunded_order(): void
+    {
+        Mail::fake();
+        $order = $this->payNlOrder(['status' => OrderStatus::Cancelled, 'payment_status' => PaymentStatus::Refunded]);
+        $this->payNlReports(100);
+
+        $this->post(route('webhooks.paynl', $order))->assertOk();
+
+        $this->assertSame(PaymentStatus::Refunded, $order->fresh()->payment_status);
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        Mail::assertNothingQueued();
+    }
+
     /**
      * @return array<string, array{int, PaymentStatus}>
      */

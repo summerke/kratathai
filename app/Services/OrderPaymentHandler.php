@@ -27,7 +27,7 @@ class OrderPaymentHandler
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
             $wasPaid = $order->isPaid();
 
-            if ($wasPaid && $status->isFinalFailure()) {
+            if (($wasPaid && $status->isFinalFailure()) || ($order->payment_status === PaymentStatus::Refunded && $status === PaymentStatus::Paid)) {
                 return false;
             }
 
