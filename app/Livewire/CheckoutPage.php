@@ -13,8 +13,8 @@ use App\Services\ActivityLogger;
 use App\Services\Cart;
 use App\Services\CheckoutService;
 use App\Services\GuestOrders;
-use App\Services\MolliePaymentService;
 use App\Services\OrderPaymentHandler;
+use App\Services\OrderPayments;
 use App\Services\ShopSettings;
 use App\Services\SlotPlanner;
 use App\Support\CartLine;
@@ -180,7 +180,7 @@ class CheckoutPage extends Component
         ];
     }
 
-    public function placeOrder(CheckoutService $checkout, MolliePaymentService $mollie, Cart $cart, GuestOrders $guestOrders, OrderPaymentHandler $notifications): void
+    public function placeOrder(CheckoutService $checkout, OrderPayments $payments, Cart $cart, GuestOrders $guestOrders, OrderPaymentHandler $notifications): void
     {
         $this->validate();
 
@@ -247,10 +247,10 @@ class CheckoutPage extends Component
         }
 
         try {
-            $checkoutUrl = $mollie->createPayment($order);
+            $checkoutUrl = $payments->createPayment($order);
         } catch (Throwable $exception) {
-            Log::error('Creating the Mollie payment failed', ['order' => $order->number, 'exception' => $exception]);
-            app(ActivityLogger::class)->actingAs('system', 'Mollie', fn () => $order->update(['status' => OrderStatus::Cancelled]));
+            Log::error('Creating the payment failed', ['order' => $order->number, 'exception' => $exception]);
+            app(ActivityLogger::class)->actingAs('system', app(ShopSettings::class)->paymentProvider()->getLabel(), fn () => $order->update(['status' => OrderStatus::Cancelled]));
             $this->dispatch('notify', message: __('Payment could not be started. Please try again in a moment.'), type: 'error');
 
             return;
@@ -294,7 +294,7 @@ class CheckoutPage extends Component
         $tip = $settings->tipsEnabled() ? $this->tip : 0;
         $paymentMethods = $settings->paymentMethodsFor($type);
 
-        // A method that is not offered for this order (e.g. online without a Mollie key) falls back to the first one that is.
+        // A method that is not offered for this order (e.g. online without a set-up payment provider) falls back to the first one that is.
         if ($paymentMethods !== [] && ! in_array(PaymentMethod::tryFrom($this->paymentMethod), $paymentMethods, true)) {
             $this->paymentMethod = $paymentMethods[0]->value;
         }

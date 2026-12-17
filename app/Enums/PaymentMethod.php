@@ -2,10 +2,11 @@
 
 namespace App\Enums;
 
+use App\Services\ShopSettings;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * How the guest pays: online through Mollie, or in cash or by card when the order is handed over.
+ * How the guest pays: online through the payment provider, or in cash or by card when the order is handed over.
  * Cash is only possible when picking up; which methods are offered is set per fulfilment type in the settings.
  */
 enum PaymentMethod: string implements HasLabel
@@ -53,7 +54,7 @@ enum PaymentMethod: string implements HasLabel
     public function checkoutDescription(FulfilmentType $type): string
     {
         return match ($this) {
-            self::Online => __('With iDEAL, a card and more, safely through Mollie.'),
+            self::Online => __('With iDEAL, a card and more, safely through :provider.', ['provider' => app(ShopSettings::class)->paymentProvider()->getLabel()]),
             self::Cash => __('You pay at the counter when you collect your order.'),
             self::Card => $type === FulfilmentType::Delivery ? __('Our driver brings a card terminal.') : __('With your debit card or contactless at the counter.'),
         };

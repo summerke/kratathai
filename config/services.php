@@ -18,6 +18,13 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'paynl' => [
+        'at_code' => env('PAYNL_AT_CODE'),
+        'token' => env('PAYNL_TOKEN'),
+        'service_id' => env('PAYNL_SERVICE_ID'),
+        'test_mode' => env('PAYNL_TEST_MODE', false),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

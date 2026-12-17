@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FulfilmentType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
 use App\Observers\OrderObserver;
 use App\Services\ShopSettings;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\URL;
     'number', 'user_id', 'status', 'payment_status', 'payment_method', 'fulfilment_type', 'time_slot_id', 'slot_date', 'slot_time', 'capacity_weight',
     'customer_name', 'customer_email', 'customer_phone', 'street', 'house_number', 'postal_code', 'city',
     'delivery_zone_id', 'notes', 'subtotal', 'delivery_cost', 'tip', 'total', 'vat_total', 'mollie_payment_id',
+    'paynl_order_id',
     'paid_at', 'completed_at', 'internal_notes', 'cancellation_reason',
 ])]
 class Order extends Model
@@ -161,6 +163,18 @@ class Order extends Model
     public function scopeConfirmed(Builder $query): void
     {
         $query->whereIn('payment_status', PaymentStatus::confirmed());
+    }
+
+    /**
+     * The provider that holds this order's payment, or null when no online payment was started.
+     */
+    public function paymentProvider(): ?PaymentProvider
+    {
+        return match (true) {
+            $this->paynl_order_id !== null => PaymentProvider::PayNl,
+            $this->mollie_payment_id !== null => PaymentProvider::Mollie,
+            default => null,
+        };
     }
 
     public function isDelivery(): bool

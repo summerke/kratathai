@@ -70,7 +70,8 @@ class OrderInfolist
                                         TextEntry::make('payment_method')->label(__('Payment method'))->formatStateUsing(fn ($state, $record): string => $record->paymentMethodLabel()),
                                         TextEntry::make('created_at')->label(__('Placed'))->dateTime('d-m-Y H:i'),
                                         TextEntry::make('paid_at')->label(__('Paid'))->dateTime('d-m-Y H:i')->placeholder('—'),
-                                        TextEntry::make('mollie_payment_id')->label(__('Mollie ID'))->placeholder('—')->copyable(),
+                                        TextEntry::make('mollie_payment_id')->label(__('Mollie ID'))->placeholder('—')->copyable()->hidden(fn (Order $record): bool => $record->paynl_order_id !== null),
+                                        TextEntry::make('paynl_order_id')->label(__('Pay.nl ID'))->copyable()->visible(fn (Order $record): bool => $record->paynl_order_id !== null),
                                     ]),
                                 Section::make(__('Guest'))
                                     ->schema([

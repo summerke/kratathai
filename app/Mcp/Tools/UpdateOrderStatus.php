@@ -12,7 +12,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Move a paid order forward: "next" takes the next step (paid → in_kitchen → ready_for_pickup / out_for_delivery → completed), or give a later status. Ready, out-for-delivery and cancel email the guest. "cancel" cancels and frees the slot; refund=true refunds a paid order via Mollie. Also saves internal notes.')]
+#[Description('Move a paid order forward: "next" takes the next step (paid → in_kitchen → ready_for_pickup / out_for_delivery → completed), or give a later status. Ready, out-for-delivery and cancel email the guest. "cancel" cancels and frees the slot; refund=true refunds a paid order via its payment provider. Also saves internal notes.')]
 class UpdateOrderStatus extends Tool
 {
     protected string $name = 'update_order_status';
@@ -60,7 +60,7 @@ class UpdateOrderStatus extends Tool
             'number' => $schema->string()->required(),
             'status' => $schema->string()->enum(['next', 'in_kitchen', 'ready_for_pickup', 'out_for_delivery', 'completed', 'cancel', 'note'])->required(),
             'notify_customer' => $schema->boolean()->description('Email the guest for ready, out for delivery and cancel. Default true.'),
-            'refund' => $schema->boolean()->description('For cancel on a paid order: refund the full amount via Mollie. Ask the user explicitly.'),
+            'refund' => $schema->boolean()->description('For cancel on a paid order: refund the full amount via its payment provider. Ask the user explicitly.'),
             'reason' => $schema->string()->description('For cancel: why, in words for the guest; it is in the cancellation mail.'),
             'internal_notes' => $schema->string()->description('Replaces the internal notes (read them first with get_order).'),
         ];

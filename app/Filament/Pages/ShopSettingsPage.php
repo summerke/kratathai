@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\FulfilmentType;
+use App\Enums\PaymentProvider;
 use App\Mail\TestMail;
 use App\Services\MailLogger;
 use App\Services\ShopSettings;
@@ -11,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -223,9 +225,18 @@ class ShopSettingsPage extends Page
                     ->schema([
                         Toggle::make('online_payment_enabled')
                             ->label(__('Guests can pay online'))
-                            ->helperText(fn (ShopSettings $settings): string => $settings->mollieApiKey() === null
-                                ? __('Only offered once a Mollie API key is saved below.')
-                                : __('With iDEAL, cards and more, through Mollie.')),
+                            ->helperText(fn (ShopSettings $settings): string => match (true) {
+                                $settings->paymentProviderIsSetUp() => __('With iDEAL, cards and more, through :provider.', ['provider' => $settings->paymentProvider()->getLabel()]),
+                                $settings->paymentProvider() === PaymentProvider::PayNl => __('Only offered once the Pay.nl codes and token are saved below.'),
+                                default => __('Only offered once a Mollie API key is saved below.'),
+                            }),
+                        Select::make('payment_provider')
+                            ->label(__('Payment provider'))
+                            ->helperText(__('For new payments; payments already started stay with their provider.'))
+                            ->options(PaymentProvider::class)
+                            ->selectablePlaceholder(false)
+                            ->required()
+                            ->live(),
                         TextInput::make('new_mollie_api_key')
                             ->label(__('Mollie API key'))
                             ->password()
@@ -238,6 +249,30 @@ class ShopSettingsPage extends Page
                         Toggle::make('forget_mollie_api_key')
                             ->label(__('Remove the saved key'))
                             ->visible(fn (ShopSettings $settings): bool => $settings->hasStoredMollieApiKey()),
+                        TextInput::make('paynl_at_code')
+                            ->label(__('Pay.nl AT code'))
+                            ->placeholder('AT-0000-0000')
+                            ->regex('/^AT-\d{4}-\d{4}$/')
+                            ->visible(self::isPayNlChosen(...)),
+                        TextInput::make('paynl_service_id')
+                            ->label(__('Pay.nl service code'))
+                            ->placeholder('SL-0000-0000')
+                            ->regex('/^SL-\d{4}-\d{4}$/')
+                            ->visible(self::isPayNlChosen(...)),
+                        TextInput::make('new_paynl_api_token')
+                            ->label(__('Pay.nl API token'))
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('off')
+                            ->placeholder(fn (ShopSettings $settings): ?string => $settings->hasStoredPayNlApiToken() ? __('A key is saved. Fill in a new one to replace it.') : null)
+                            ->visible(self::isPayNlChosen(...)),
+                        Toggle::make('forget_paynl_api_token')
+                            ->label(__('Remove the saved token'))
+                            ->visible(fn (Get $get, ShopSettings $settings): bool => self::isPayNlChosen($get) && $settings->hasStoredPayNlApiToken()),
+                        Toggle::make('paynl_test_mode')
+                            ->label(__('Pay.nl test mode'))
+                            ->helperText(__('No real money moves while this is on.'))
+                            ->visible(self::isPayNlChosen(...)),
                         Toggle::make('tips_enabled')
                             ->label(__('Guests can add a tip'))
                             ->helperText(__('Off: no tip question at checkout. On: guests choose an amount; "No tip" is the default.')),
@@ -355,10 +390,25 @@ class ShopSettingsPage extends Page
             $settings->forgetMollieApiKey();
         }
 
+        if (filled($state['new_paynl_api_token'] ?? null)) {
+            $settings->storePayNlApiToken($state['new_paynl_api_token']);
+        } elseif ($state['forget_paynl_api_token'] ?? false) {
+            $settings->forgetPayNlApiToken();
+        }
+
         $settings->update($state);
+        $this->data['new_paynl_api_token'] = null;
+        $this->data['forget_paynl_api_token'] = false;
         $this->data['new_mollie_api_key'] = null;
         $this->data['forget_mollie_api_key'] = false;
 
         Notification::make()->title(__('Settings saved'))->success()->send();
+    }
+
+    private static function isPayNlChosen(Get $get): bool
+    {
+        $provider = $get('payment_provider');
+
+        return ($provider instanceof PaymentProvider ? $provider : PaymentProvider::tryFrom((string) $provider)) === PaymentProvider::PayNl;
     }
 }

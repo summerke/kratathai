@@ -3,6 +3,7 @@
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\MollieWebhookController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PayNlExchangeController;
 use App\Livewire\Account\ForgotPassword;
 use App\Livewire\Account\Login;
 use App\Livewire\Account\OrderHistory;
@@ -44,3 +45,7 @@ Route::middleware('auth')->group(function (): void {
 Route::post('/webhooks/mollie', MollieWebhookController::class)
     ->middleware('throttle:60,1')
     ->name('webhooks.mollie');
+
+Route::match(['get', 'post'], '/webhooks/paynl/{order}', PayNlExchangeController::class)
+    ->middleware('throttle:60,1')
+    ->name('webhooks.paynl');

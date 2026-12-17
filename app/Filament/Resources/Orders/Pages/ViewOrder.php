@@ -53,7 +53,7 @@ class ViewOrder extends ViewRecord
                     ->modalDescription(__('The time slot becomes available again.'))
                     ->schema([
                         Toggle::make('refund')
-                            ->label(__('Refund the payment via Mollie'))
+                            ->label(fn (): string => __('Refund the payment via :provider', ['provider' => $this->record->paymentProvider()?->getLabel() ?? 'Mollie']))
                             ->visible(fn (): bool => $this->record->isPaid())
                             ->default(true),
                         Textarea::make('reason')

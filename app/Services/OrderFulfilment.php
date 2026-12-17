@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Mail;
  */
 class OrderFulfilment
 {
-    public function __construct(private readonly MolliePaymentService $mollie) {}
+    public function __construct(private readonly OrderPayments $payments) {}
 
     /**
      * Moves a paid order one step: paid → in the kitchen → ready / out for delivery → completed.
@@ -73,7 +73,7 @@ class OrderFulfilment
     }
 
     /**
-     * Cancels the order, which gives its slot place back. A paid order is refunded through Mollie when asked.
+     * Cancels the order, which gives its slot place back. A paid order is refunded through its payment provider when asked.
      * The guest gets a mail only for an order that was really placed: an abandoned online payment needs none.
      * The reason, when given, is kept with the order and told to the guest in that mail.
      */
@@ -81,8 +81,8 @@ class OrderFulfilment
     {
         $wasPlaced = $order->isConfirmed();
 
-        if ($refund && $order->isPaid() && $order->mollie_payment_id) {
-            $this->mollie->refund($order);
+        if ($refund && $order->isPaid() && $order->paymentProvider() !== null) {
+            $this->payments->refund($order);
             $order->payment_status = PaymentStatus::Refunded;
         }
 

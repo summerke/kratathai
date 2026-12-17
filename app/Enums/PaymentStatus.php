@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Mirrors the Mollie payment statuses the shop acts on, plus PayOnHandover for an order paid in cash or by card when it is handed over.
+ * The payment statuses the shop acts on, named as Mollie does (Pay.nl codes are mapped onto them), plus PayOnHandover for an order paid in cash or by card when it is handed over.
  */
 enum PaymentStatus: string implements HasColor, HasLabel
 {

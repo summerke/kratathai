@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\FulfilmentType;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentProvider;
 use App\Models\Setting;
 use App\Support\OpeningHours;
 use Carbon\CarbonInterface;
@@ -19,6 +20,8 @@ class ShopSettings
     public const int HOLIDAY_POPUP_DAYS_BEFORE = 14;
 
     private const string MOLLIE_API_KEY = 'mollie_api_key';
+
+    private const string PAYNL_API_TOKEN = 'paynl_api_token';
 
     /**
      * @var array<string, mixed>
@@ -52,6 +55,10 @@ class ShopSettings
         'capacity_in_points' => false,
         'payment_hold_minutes' => 20,
         'tips_enabled' => false,
+        'payment_provider' => 'mollie',
+        'paynl_at_code' => null,
+        'paynl_service_id' => null,
+        'paynl_test_mode' => false,
         'show_order_status' => true,
         'kitchen_hours_enabled' => false,
         'kitchen_hours' => null,
@@ -145,7 +152,7 @@ class ShopSettings
 
     /**
      * Payment methods a guest can choose for this fulfilment type, online first. Cash is never offered for delivery,
-     * and online only once a Mollie key is saved.
+     * and online only once the payment provider is set up.
      *
      * @return list<PaymentMethod>
      */
@@ -165,11 +172,80 @@ class ShopSettings
     }
 
     /**
-     * Online payment needs both the switch on and a Mollie API key.
+     * Online payment needs both the switch on and a payment provider that is set up.
      */
     public function onlinePaymentAvailable(): bool
     {
-        return (bool) $this->get('online_payment_enabled') && $this->mollieApiKey() !== null;
+        return (bool) $this->get('online_payment_enabled') && $this->paymentProviderIsSetUp();
+    }
+
+    public function paymentProvider(): PaymentProvider
+    {
+        return PaymentProvider::tryFrom((string) $this->get('payment_provider')) ?? PaymentProvider::Mollie;
+    }
+
+    public function paymentProviderIsSetUp(): bool
+    {
+        return match ($this->paymentProvider()) {
+            PaymentProvider::Mollie => $this->mollieApiKey() !== null,
+            PaymentProvider::PayNl => $this->payNlCredentials() !== null,
+        };
+    }
+
+    /**
+     * What the owner saved in the admin, or else the PAYNL_* values from the environment.
+     *
+     * @return array{at_code: string, token: string, service_id: string, test_mode: bool}|null
+     */
+    public function payNlCredentials(): ?array
+    {
+        $atCode = (string) ($this->get('paynl_at_code') ?: config('services.paynl.at_code'));
+        $serviceId = (string) ($this->get('paynl_service_id') ?: config('services.paynl.service_id'));
+        $token = (string) $this->payNlApiToken();
+
+        if ($atCode === '' || $serviceId === '' || $token === '') {
+            return null;
+        }
+
+        return [
+            'at_code' => $atCode,
+            'token' => $token,
+            'service_id' => $serviceId,
+            'test_mode' => (bool) ($this->get('paynl_test_mode') || config('services.paynl.test_mode')),
+        ];
+    }
+
+    public function payNlApiToken(): ?string
+    {
+        $stored = Setting::allValues()[self::PAYNL_API_TOKEN] ?? null;
+
+        if (filled($stored)) {
+            try {
+                return Crypt::decryptString((string) $stored);
+            } catch (DecryptException) {
+                return null;
+            }
+        }
+
+        return filled(config('services.paynl.token')) ? (string) config('services.paynl.token') : null;
+    }
+
+    /**
+     * Saved encrypted and kept out of DEFAULTS, like the Mollie key.
+     */
+    public function storePayNlApiToken(string $token): void
+    {
+        Setting::put(self::PAYNL_API_TOKEN, Crypt::encryptString(trim($token)));
+    }
+
+    public function forgetPayNlApiToken(): void
+    {
+        Setting::query()->where('key', self::PAYNL_API_TOKEN)->delete();
+    }
+
+    public function hasStoredPayNlApiToken(): bool
+    {
+        return filled(Setting::allValues()[self::PAYNL_API_TOKEN] ?? null);
     }
 
     /**

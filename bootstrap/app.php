@@ -15,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The OAuth consent screen (MCP) is for admins, so guests there log in through the admin; everyone else as a customer.
         $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('oauth/*') ? '/admin/login' : route('login'));
         $middleware->redirectUsersTo(fn (): string => route('account.orders'));
-        $middleware->preventRequestForgery(except: ['webhooks/mollie']);
+        $middleware->preventRequestForgery(except: ['webhooks/mollie', 'webhooks/paynl/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

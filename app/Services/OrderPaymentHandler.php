@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Applies a payment status reported by Mollie to an order. Safe to call more than once.
+ * Applies a payment status reported by the payment provider to an order. Safe to call more than once.
  *
  * A failed, expired or canceled payment cancels the order, which gives its slot place back.
  * A payment that still succeeds after its hold ran out is accepted: the guest paid, so the kitchen makes it,
